@@ -25,7 +25,7 @@ function App() {
         }
       } catch (error) {
         if (!cancelled) {
-          setError(error.message || 'Failed to load clipboard history');
+          setError(error.message || '加载剪贴板历史失败');
         }
       } finally {
         if (!cancelled) {
@@ -90,17 +90,17 @@ function App() {
   };
 
   // 复制到剪贴板
-  const handleCopy = async (text) => {
+  const handleCopy = async (content, type) => {
     try {
-      const result = await window.electronAPI?.copyToClipboard(text);
+      const result = await window.electronAPI?.copyToClipboard(content, type);
       if (result?.success) {
-        showNotification('Copied to clipboard!');
+        showNotification('已复制到剪贴板');
       } else {
-        throw new Error(result?.error || 'Failed to copy');
+        throw new Error(result?.error || '复制失败');
       }
     } catch (error) {
       console.error('Error copying to clipboard:', error);
-      showNotification('Failed to copy', 'error');
+      showNotification('复制失败', 'error');
     }
   };
 
@@ -109,35 +109,35 @@ function App() {
     try {
       const result = await window.electronAPI?.deleteClipboardItem(id);
       if (result?.success) {
-        showNotification('Item deleted');
+        showNotification('已删除');
       } else {
         // Delete failed — refresh list to sync with DB state
         console.warn('Delete failed, refreshing list');
         const items = await window.electronAPI?.getClipboardHistory();
         setClipboardItems(items || []);
-        showNotification('Failed to delete', 'error');
+        showNotification('删除失败', 'error');
       }
     } catch (error) {
       console.error('Error deleting item:', error);
-      showNotification('Failed to delete', 'error');
+      showNotification('删除失败', 'error');
     }
   };
 
   // 清空历史
   const handleClearAll = async () => {
     try {
-      const confirmed = window.confirm('Are you sure you want to clear all clipboard history?');
+      const confirmed = window.confirm('确定要清空所有剪贴板历史吗？');
       if (!confirmed) return;
 
       const result = await window.electronAPI?.clearClipboardHistory();
       if (result?.success) {
-        showNotification('History cleared');
+        showNotification('历史已清空');
       } else {
-        throw new Error(result?.error || 'Failed to clear history');
+        throw new Error(result?.error || '清空历史失败');
       }
     } catch (error) {
       console.error('Error clearing history:', error);
-      showNotification('Failed to clear history', 'error');
+      showNotification('清空历史失败', 'error');
     }
   };
 
@@ -154,7 +154,7 @@ function App() {
       <div className="app app-loading">
         <div className="loading-screen">
           <div className="loading-spinner"></div>
-          <p>Loading Clipboard...</p>
+          <p>加载中...</p>
         </div>
       </div>
     );
@@ -166,10 +166,10 @@ function App() {
       <div className="app app-error">
         <div className="error-content">
           <div className="error-icon">⚠️</div>
-          <h2>Error Loading Clipboard</h2>
+          <h2>加载剪贴板出错</h2>
           <p>{error}</p>
           <button onClick={() => window.location.reload()} className="retry-button">
-            Try Again
+            重试
           </button>
         </div>
       </div>
@@ -180,16 +180,16 @@ function App() {
     <div className="app">
       <header className="app-header">
         <div className="header-left">
-          <h1 className="app-title">Clipboard</h1>
-          <span className="item-count">{clipboardItems.length} items</span>
+          <h1 className="app-title">剪剪板</h1>
+          <span className="item-count">{clipboardItems.length} 条记录</span>
         </div>
         <button
           onClick={handleClearAll}
           className="clear-button"
           disabled={clipboardItems.length === 0}
-          title="Clear all history"
+          title="清空所有历史"
         >
-          Empty
+          清空
         </button>
       </header>
 
@@ -197,8 +197,8 @@ function App() {
         {clipboardItems.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon">📋</div>
-            <p className="empty-text">No clipboard history</p>
-            <p className="empty-hint">Copy something to get started</p>
+            <p className="empty-text">暂无剪贴历史</p>
+            <p className="empty-hint">复制内容即可开始使用</p>
           </div>
         ) : (
           <ClipboardHistory

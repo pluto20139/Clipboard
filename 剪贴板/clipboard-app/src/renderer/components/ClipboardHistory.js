@@ -13,8 +13,12 @@ const escapeHtml = (text) => {
 };
 
 // 验证剪贴板内容
-const validateClipboardContent = (content) => {
+const validateClipboardContent = (content, type) => {
   if (!content) return false;
+  // 图片类型：检查是否有有效的 data URL
+  if (type === 'image') {
+    return typeof content === 'object' && content.data && typeof content.data === 'string';
+  }
   if (typeof content === 'string' && content.length > 100000) {
     return false;
   }
@@ -29,12 +33,12 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
     return () => clearInterval(timer);
   }, []);
 
-  const handleCopy = (text) => {
-    if (!validateClipboardContent(text)) {
+  const handleCopy = (content, type) => {
+    if (!validateClipboardContent(content, type)) {
       console.error('Invalid clipboard content for copy');
       return;
     }
-    onCopy(text);
+    onCopy(content, type);
   };
 
   const formatDate = (timestamp) => {
@@ -44,11 +48,11 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
     const diff = now - date;
 
     if (diff < 60000) {
-      return 'Just now';
+      return '刚刚';
     } else if (diff < 3600000) {
-      return `${Math.floor(diff / 60000)}m ago`;
+      return `${Math.floor(diff / 60000)}分钟前`;
     } else if (diff < 86400000) {
-      return `${Math.floor(diff / 3600000)}h ago`;
+      return `${Math.floor(diff / 3600000)}小时前`;
     } else {
       const month = String(date.getMonth() + 1).padStart(2, '0');
       const day = String(date.getDate()).padStart(2, '0');
@@ -105,7 +109,7 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
 
   // 验证和清理items数组
   const safeItems = Array.isArray(items) ? items.filter(item =>
-    item && validateClipboardContent(item.content)
+    item && validateClipboardContent(item.content, item.type)
   ) : [];
 
   if (safeItems.length === 0) {
@@ -118,7 +122,7 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
         <div
           key={item.id || index}
           className="clipboard-item"
-          onClick={() => handleCopy(item.content)}
+          onClick={() => handleCopy(item.content, item.type)}
         >
           <div className="item-content">
             {/* 图片预览 */}
@@ -128,7 +132,7 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
             {renderTextContent(item)}
 
             <div className="item-meta">
-              <span className="item-type">{escapeHtml(String(item.type || 'text'))}</span>
+              <span className="item-type">{escapeHtml(String(item.type === 'image' ? '图片' : item.type === 'text' ? '文本' : item.type || '文本'))}</span>
               <span className="item-time">{formatDate(item.timestamp)}</span>
             </div>
           </div>
@@ -137,10 +141,10 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                handleCopy(item.content);
+                handleCopy(item.content, item.type);
               }}
               className="copy-button"
-              title="Copy to clipboard"
+              title="复制到剪贴板"
             >
               <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -157,7 +161,7 @@ function ClipboardHistory({ items, onCopy, onDelete }) {
                   onDelete(item.id);
                 }}
                 className="delete-button"
-                title="Delete item"
+                title="删除"
               >
                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}

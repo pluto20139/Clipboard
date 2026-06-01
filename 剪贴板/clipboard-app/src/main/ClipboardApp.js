@@ -124,12 +124,12 @@ class ClipboardApp {
 
       this.tray.setContextMenu(Menu.buildFromTemplate([
         {
-          label: 'Show/Hide',
+          label: '显示/隐藏',
           click: () => this.toggleWindow()
         },
         { type: 'separator' },
         {
-          label: 'Quit',
+          label: '退出',
           click: () => {
             app.quit();
           }
@@ -341,8 +341,8 @@ class ClipboardApp {
       return this.deleteClipboardItem(id);
     });
 
-    ipcMain.handle('copy-to-clipboard', async (event, text) => {
-      return this.copyToClipboard(text);
+    ipcMain.handle('copy-to-clipboard', async (event, content, type) => {
+      return this.copyToClipboard(content, type);
     });
 
     // 统计相关
@@ -546,30 +546,29 @@ class ClipboardApp {
   }
 
   // 复制到剪贴板
-  async copyToClipboard(text) {
+  async copyToClipboard(content, type) {
     try {
-      const { clipboard } = require('electron');
+      const { clipboard, nativeImage } = require('electron');
 
       // 预设 watcher 的 lastContent，避免 copyToClipboard 触发伪变化
       if (this.clipboardWatcher) {
         const currentContent = {
-          content: text,
-          type: 'text',
-          formats: ['text/plain'],
+          content: content,
+          type: type || 'text',
+          formats: type === 'image' ? ['image/png'] : ['text/plain'],
           timestamp: Date.now()
         };
         this.clipboardWatcher.setLastContent(currentContent);
       }
 
-      clipboard.writeText(text);
-
-      // 更新访问计数
-      const history = await this.getClipboardHistory();
-      const item = history.find(item => item.content === text);
-      if (item) {
-        await this.historyManager.updateAccessCount(item.id);
+      if (type === 'image' && content && typeof content === 'object' && content.data) {
+        const img = nativeImage.createFromDataURL(content.data);
+        clipboard.writeImage(img);
+      } else {
+        clipboard.writeText(typeof content === 'string' ? content : String(content || ''));
       }
 
+      // 需要检查类型，待确认成功则什么都不做（writeXxx 异常会直接 throw）
       return { success: true };
     } catch (error) {
       console.error('❌ Error copying to clipboard:', error);

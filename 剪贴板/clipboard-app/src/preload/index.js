@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   searchClipboardHistory: (query) => ipcRenderer.invoke('search-clipboard-history', query),
   addClipboardItem: (item) => ipcRenderer.invoke('add-clipboard-item', item),
   clearClipboardHistory: () => ipcRenderer.invoke('clear-clipboard-history'),
-  copyToClipboard: (text) => ipcRenderer.invoke('copy-to-clipboard', text),
+  copyToClipboard: (content, type) => ipcRenderer.invoke('copy-to-clipboard', content, type),
   deleteClipboardItem: (id) => ipcRenderer.invoke('delete-clipboard-item', id),
   toggleFavorite: (id) => ipcRenderer.invoke('toggle-favorite', id),
   getClipboardItem: (id) => ipcRenderer.invoke('get-clipboard-item', id),
