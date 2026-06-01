@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>苇渡智利车队管理系统</title>
+  
+  <!-- Font Awesome 6 (免费图标库) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- ECharts 5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+  
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- 国际化语言包 -->
+  <script src="js/i18n.js"></script>
+  
+  <!-- Mock 模拟数据 -->
+  <script src="js/mock-data.js"></script>
+  
+  <!-- 页面组件 -->
+  <script src="js/pages/dashboard.js"></script>
+  <script src="js/pages/vehicle-manager.js"></script>
+  <script src="js/pages/fence-manager.js"></script>
+  <script src="js/pages/risk-alert.js"></script>
+  <script src="js/pages/driving-behavior.js"></script>
+  <script src="js/pages/battery-manager.js"></script>
+  
+  <!-- 主应用逻辑 -->
+  <script src="js/app.js"></script>
+  
+  <script>
+    // 应用启动
+    document.addEventListener('DOMContentLoaded', function() {
+      initApp();
+    });
+  </script>
+</body>
+</html>

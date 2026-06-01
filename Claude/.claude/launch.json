@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "axure-proxy",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["proxy_server.py"],
+      "port": 9002
+    },
+    {
+      "name": "simple-server",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "9000", "--bind", "127.0.0.1"],
+      "port": 9000
+    },
+    {
+      "name": "fleet-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "http-server", "/Users/Zhuanz1/Desktop/AI文件夹/Claude", "-p", "9000", "--cors", "-c-1"],
+      "port": 9000
+    }
+  ]
+}

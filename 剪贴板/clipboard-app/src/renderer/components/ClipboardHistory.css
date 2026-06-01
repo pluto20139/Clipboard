@@ -1,0 +1,157 @@
+.clipboard-history {
+  display: flex;
+  flex-direction: column;
+}
+
+.clipboard-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.clipboard-item:hover {
+  background-color: #f8f8f8;
+}
+
+.clipboard-item:active {
+  background-color: #f0f0f0;
+}
+
+.item-content {
+  flex: 1;
+  min-width: 0;
+  margin-right: 12px;
+}
+
+.item-text {
+  font-size: 13px;
+  color: #333;
+  line-height: 1.5;
+  word-break: break-all;
+  white-space: pre-wrap;
+  max-height: 60px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.item-text.image-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-height: 80px;
+}
+
+.item-thumbnail {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #eee;
+}
+
+.item-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.item-type {
+  font-size: 11px;
+  padding: 1px 6px;
+  background-color: #f0f0f0;
+  border-radius: 3px;
+  color: #888;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.item-time {
+  font-size: 11px;
+  color: #aaa;
+}
+
+.item-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.copy-button {
+  background: none;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.clipboard-item:hover .copy-button {
+  opacity: 1;
+}
+
+.copy-button:hover {
+  background-color: #e8e8e8;
+  color: #555;
+}
+
+.copy-button:active {
+  transform: scale(0.95);
+}
+
+/* 删除按钮 */
+.delete-button {
+  background: none;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.clipboard-item:hover .delete-button {
+  opacity: 1;
+}
+
+.delete-button:hover {
+  background-color: #fff0f0;
+  color: #ff4444;
+}
+
+/* 图片缩略图 */
+.item-image {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+/* 响应式 */
+@media (max-width: 480px) {
+  .clipboard-item {
+    padding: 10px 12px;
+  }
+
+  .item-text {
+    font-size: 12px;
+  }
+}

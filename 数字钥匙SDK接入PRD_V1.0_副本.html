@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html xmlns:o='urn:schemas-microsoft-com:office:office'
+      xmlns:w='urn:schemas-microsoft-com:office:word'
+      xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+<meta charset="utf-8">
+<title>数字钥匙SDK接入PRD</title>
+<!--[if gte mso 9]>
+<xml>
+<w:WordDocument>
+<w:View>Print</w:View>
+</w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+body { font-family: '微软雅黑', 'Microsoft YaHei', sans-serif; font-size: 11pt; line-height: 1.6; max-width: 1000px; margin: 40px auto; padding: 0 20px; }
+h1 { font-size: 18pt; color: #1a1a2e; border-bottom: 2px solid #1a1a2e; padding-bottom: 6px; margin-top: 30px; }
+h2 { font-size: 14pt; color: #16213e; margin-top: 24px; }
+h3 { font-size: 12pt; color: #0f3460; margin-top: 18px; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 10pt; }
+th { background-color: #d9e2f3; padding: 6px 10px; border: 1px solid #bfbfbf; text-align: center; font-weight: bold; }
+td { padding: 5px 10px; border: 1px solid #bfbfbf; }
+.cover { text-align: center; padding: 120px 0 60px; }
+.cover h1 { font-size: 28pt; border: none; margin-bottom: 8px; }
+.cover h2 { font-size: 22pt; color: #333; margin-bottom: 40px; }
+.cover p { font-size: 12pt; color: #666; margin: 4px 0; }
+.page-break { page-break-before: always; }
+.flow { font-family: 'Courier New', monospace; font-size: 9.5pt; background: #f5f5f5; padding: 12px 16px; border-radius: 4px; white-space: pre-wrap; line-height: 1.5; }
+ul { padding-left: 20px; }
+li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ============== 封面 ============== -->
+<div class="cover">
+<h1>产品需求文档（PRD）</h1>
+<h2>数字钥匙 SDK 接入</h2>
+<p style="font-size:16pt;color:#555;margin-bottom:40px;">手机 App 端</p>
+<p>文档版本：V1.0</p>
+<p>创建日期：2026-05-22</p>
+<p>文档状态：草稿</p>
+<p>密级：内部公开</p>
+</div>
+
+<div class="page-break"></div>
+
+<!-- ============== 修订记录 ============== -->
+<h1>修订记录</h1>
+<table>
+<tr><th>版本</th><th>日期</th><th>修改人</th><th>修改说明</th></tr>
+<tr><td>V1.0</td><td>2026-05-22</td><td>Claude</td><td>初始版本</td></tr>
+</table>
+
+<!-- ============== 目录 ============== -->
+<div class="page-break"></div>
+<h1>目录</h1>
+<ol style="font-size:11pt;line-height:1.8;">
+<li>文档概述</li>
+<li>产品背景与目标</li>
+<li>产品范围</li>
+<li>用户故事与场景</li>
+<li>功能需求</li>
+<li>交互流程</li>
+<li>非功能需求</li>
+<li>数据与隐私安全</li>
+<li>依赖与对接要求</li>
+<li>排期与里程碑</li>
+<li>验收标准</li>
+<li>附录</li>
+</ol>
+
+<!-- ============== 1. 文档概述 ============== -->
+<div class="page-break"></div>
+<h1>1. 文档概述</h1>
+
+<h2>1.1 项目名称</h2>
+<p>数字钥匙 SDK 接入项目（Digital Key SDK Integration）</p>
+
+<h2>1.2 文档目的</h2>
+<p>本文档旨在明确手机 App 接入数字钥匙 SDK 的产品需求，为产品、设计、研发、测试团队提供统一的需求基准，确保各团队对项目范围、功能要求、交付标准有共同理解。</p>
+
+<h2>1.3 目标读者</h2>
+<table>
+<tr><th>角色</th><th>关注重点</th></tr>
+<tr><td>产品经理</td><td>需求范围、验收标准、排期</td></tr>
+<tr><td>交互/视觉设计师</td><td>交互流程、UI 规范</td></tr>
+<tr><td>客户端开发（iOS/Android）</td><td>SDK 集成、接口定义、逻辑细节</td></tr>
+<tr><td>后端开发</td><td>服务端对接、API 设计</td></tr>
+<tr><td>测试工程师</td><td>验收条件、测试用例设计</td></tr>
+<tr><td>项目经理</td><td>排期、资源、风险</td></tr>
+<tr><td>安全/合规团队</td><td>数据安全、隐私合规</td></tr>
+</table>
+
+<h2>1.4 名词解释</h2>
+<table>
+<tr><th>术语</th><th>说明</th></tr>
+<tr><td>数字钥匙 SDK</td><td>提供车钥匙数字化能力的第三方 SDK，支持 BLE、NFC 等方式</td></tr>
+<tr><td>BLE</td><td>低功耗蓝牙，用于手机与车辆近场通信</td></tr>
+<tr><td>NFC</td><td>近场通信，用于短距离触碰开锁</td></tr>
+<tr><td>车主</td><td>车辆的实际拥有者，具备钥匙分发权限</td></tr>
+<tr><td>授权用户</td><td>获得车主授权的其他用户</td></tr>
+<tr><td>钥匙卡片</td><td>SDK 生成的虚拟钥匙凭证，存储在手机端</td></tr>
+<tr><td>车端模块</td><td>车辆端与手机端通信的硬件/软件单元</td></tr>
+</table>
+
+<!-- ============== 2. 产品背景与目标 ============== -->
+<div class="page-break"></div>
+<h1>2. 产品背景与目标</h1>
+
+<h2>2.1 市场背景</h2>
+<ul>
+<li>全球智能汽车市场持续增长，数字钥匙正从高端车型向主流车型渗透</li>
+<li>CCC 标准已成为行业共识，支持 BLE+NFC+UWB 多模方案</li>
+<li>主流车企（宝马、特斯拉、蔚来、小鹏、比亚迪等）均已落地数字钥匙功能</li>
+<li>用户对「不带实体钥匙，用手机即可开车」的便捷体验需求强烈</li>
+</ul>
+
+<h2>2.2 用户痛点</h2>
+<table>
+<tr><th>痛点</th><th>描述</th></tr>
+<tr><td>携带不便</td><td>实体车钥匙体积大、容易忘带或丢失</td></tr>
+<tr><td>分享困难</td><td>临时借车需要面对面交付钥匙，流程繁琐</td></tr>
+<tr><td>体验割裂</td><td>部分方案需额外硬件或仅支持部分手机型号</td></tr>
+<tr><td>安全性担忧</td><td>担心数字钥匙被复制、手机丢失后车辆安全</td></tr>
+</table>
+
+<h2>2.3 商业目标</h2>
+<table>
+<tr><th>目标</th><th>衡量指标</th><th>目标值</th></tr>
+<tr><td>提升用户体验</td><td>数字钥匙使用率</td><td>上线 6 个月 > 40%</td></tr>
+<tr><td>降低实体钥匙依赖</td><td>实体钥匙使用频次下降</td><td>> 30%</td></tr>
+<tr><td>促进 App 活跃度</td><td>日均打开次数</td><td>日均 > 2 次/用户</td></tr>
+<tr><td>建立生态优势</td><td>分享钥匙用户占比</td><td>> 15%</td></tr>
+</table>
+
+<h2>2.4 产品目标</h2>
+<table>
+<tr><th>维度</th><th>目标</th></tr>
+<tr><td>稳定可靠</td><td>开锁/闭锁成功率 ≥ 99.5%，启动车辆成功率 ≥ 99%</td></tr>
+<tr><td>极致体验</td><td>从拿出手机到完成开锁 < 3 秒（BLE 模式）</td></tr>
+<tr><td>安全合规</td><td>符合 CCC 标准及国内信息安全法规要求</td></tr>
+<tr><td>广泛兼容</td><td>覆盖 iOS 和 Android 主流机型（近 3 年旗舰及中端机型）</td></tr>
+<tr><td>平滑集成</td><td>SDK 接入对 App 性能影响可控，包体积增量 < 5MB</td></tr>
+</table>
+
+<!-- ============== 3. 产品范围 ============== -->
+<div class="page-break"></div>
+<h1>3. 产品范围</h1>
+
+<h2>3.1 本期范围（In Scope）</h2>
+<table>
+<tr><th>模块</th><th>内容</th></tr>
+<tr><td>钥匙开通</td><td>车主身份认证、车辆绑定、数字钥匙生成与下载</td></tr>
+<tr><td>钥匙管理</td><td>钥匙列表展示、钥匙信息查看、钥匙解绑/删除</td></tr>
+<tr><td>近场控制</td><td>BLE 无感开锁/闭锁、启动车辆</td></tr>
+<tr><td>NFC 开锁</td><td>手机触碰 NFC 感应区进行开锁（视车端硬件支持）</td></tr>
+<tr><td>钥匙分享</td><td>车主向授权用户分享临时/长期钥匙，撤销分享</td></tr>
+<tr><td>安全机制</td><td>密钥存储（SE/eSE/TEE）、设备绑定、防重放攻击</td></tr>
+</table>
+
+<h2>3.2 本期不包含（Out of Scope）</h2>
+<table>
+<tr><th>内容</th><th>说明</th></tr>
+<tr><td>UWB 精确定位</td><td>本期暂不支持，二期规划</td></tr>
+<tr><td>跨品牌钥匙互通</td><td>仅支持自有品牌车辆</td></tr>
+<tr><td>手表/穿戴设备端</td><td>后续版本规划</td></tr>
+<tr><td>离线应急开锁</td><td>待车端硬件升级后支持</td></tr>
+<tr><td>智能泊车远程控车</td><td>归入「远程控车」专项</td></tr>
+</table>
+
+<h2>3.3 前提条件</h2>
+<ol>
+<li>车端已硬件支持 BLE/NFC 通信模块</li>
+<li>SDK 厂商已完成与车端的联调测试</li>
+<li>用户需持有绑定车辆的车主账号</li>
+</ol>
+
+<!-- ============== 4. 用户故事与场景 ============== -->
+<div class="page-break"></div>
+<h1>4. 用户故事与场景</h1>
+
+<h2>4.1 用户角色</h2>
+<table>
+<tr><th>角色</th><th>描述</th><th>典型特征</th></tr>
+<tr><td>车主</td><td>车辆所有人</td><td>车辆已绑定至 App 账号，具备全部权限</td></tr>
+<tr><td>授权用户</td><td>收到钥匙分享的亲友</td><td>需下载 App 注册，权限受限于车主设定</td></tr>
+<tr><td>潜在车主</td><td>刚提车未开通数字钥匙的用户</td><td>App 端有引导提示</td></tr>
+</table>
+
+<h2>4.2 用户故事</h2>
+
+<h3>US-01 开通数字钥匙</h3>
+<p><b>作为</b> 车主</p>
+<p><b>我希望</b> 在 App 上一键开通数字钥匙</p>
+<p><b>以便</b> 不再需要随身携带实体钥匙</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>车主登录已绑定车辆的 App</li>
+<li>在「我的车辆」页面看到「开通数字钥匙」入口</li>
+<li>点击后完成身份验证（人脸/支付密码/短信验证码）</li>
+<li>系统生成数字钥匙并安全存储在手机端</li>
+<li>流程耗时 < 30 秒</li>
+<li>开通成功后有明显反馈提示</li>
+</ul>
+
+<h3>US-02 近场无感开锁</h3>
+<p><b>作为</b> 已开通数字钥匙的车主</p>
+<p><b>我希望</b> 携带手机靠近车辆时自动开锁</p>
+<p><b>以便</b> 无需掏出手机操作</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>手机 BLE 开启，App 在前台或后台运行</li>
+<li>距离车辆约 2-3 米时触发蓝牙连接</li>
+<li>连接成功后自动发送开锁指令</li>
+<li>从接近到开锁完成 < 3 秒</li>
+<li>支持 Android 和 iOS 后台运行</li>
+<li>离车自动闭锁（距离 > 5 米，延时 3-5 秒）</li>
+</ul>
+
+<h3>US-03 手机 NFC 开锁</h3>
+<p><b>作为</b> 手机支持 NFC 的车主</p>
+<p><b>我希望</b> 将手机贴近车辆 NFC 区域即可开锁</p>
+<p><b>以便</b> 手机没电或蓝牙异常时仍有备用方案</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>手机 NFC 功能已开启</li>
+<li>靠近感应区自动唤醒 App 并执行开锁</li>
+<li>即使 App 未启动，NFC 回退拉起 App 处理</li>
+<li>开锁时间 < 2 秒</li>
+<li>支持息屏状态下 NFC 读卡</li>
+</ul>
+
+<h3>US-04 启动车辆</h3>
+<p><b>作为</b> 已通过数字钥匙解锁的车主</p>
+<p><b>我希望</b> 将手机放入车内或通过蓝牙即可启动车辆</p>
+<p><b>以便</b> 完全替代实体钥匙</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>车辆已通过数字钥匙解锁</li>
+<li>手机在车内（BLE RSSI 信号 > 阈值）</li>
+<li>踩下刹车/按下启动按钮 → 车辆识别钥匙 → 允许点火</li>
+<li>启动成功率 > 99%</li>
+</ul>
+
+<h3>US-05 分享钥匙给家人</h3>
+<p><b>作为</b> 车主</p>
+<p><b>我希望</b> 通过 App 将数字钥匙分享给家人</p>
+<p><b>以便</b> 无需交付实体钥匙</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>车主在钥匙详情页选择「分享钥匙」</li>
+<li>输入对方手机号或 App 账号</li>
+<li>设置分享有效期（长期/限时/单次）</li>
+<li>设置授权范围</li>
+<li>对方收到 App 通知并确认接收</li>
+<li>车主可随时撤销分享</li>
+</ul>
+
+<h3>US-06 管理已分享的钥匙</h3>
+<p><b>作为</b> 车主</p>
+<p><b>我希望</b> 查看和管理所有已分享的钥匙</p>
+<p><b>以便</b> 了解车辆使用情况并收回权限</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>钥匙管理页显示已分享钥匙列表</li>
+<li>每项展示授权用户昵称、有效期、权限范围</li>
+<li>可单条撤销或修改权限</li>
+<li>撤销后对方钥匙即时失效（需联网确认）</li>
+</ul>
+
+<h3>US-07 查看钥匙操作记录</h3>
+<p><b>作为</b> 车主</p>
+<p><b>我希望</b> 查看数字钥匙的操作记录</p>
+<p><b>以便</b> 了解车辆使用情况</p>
+<p><b>验收条件：</b></p>
+<ul>
+<li>记录列表展示时间、操作类型、操作人</li>
+<li>支持按时间筛选</li>
+<li>记录保留近 90 天</li>
+</ul>
+
+<!-- ============== 5. 功能需求 ============== -->
+<div class="page-break"></div>
+<h1>5. 功能需求</h1>
+
+<h2>5.1 功能全景图</h2>
+<p>数字钥匙功能模块分为以下四大板块：</p>
+<table>
+<tr><th>板块</th><th>包含功能</th></tr>
+<tr><td>钥匙开通</td><td>身份验证 → 车辆绑定 → 钥匙生成 → 初始下载</td></tr>
+<tr><td>钥匙管理</td><td>钥匙列表 → 钥匙详情 → 钥匙解绑 → 过期提醒</td></tr>
+<tr><td>近场使用</td><td>BLE 开锁/闭锁 → NFC 开锁 → 启动车辆 → 离车闭锁</td></tr>
+<tr><td>钥匙分享</td><td>分享发送 → 接收 → 权限/有效期设置 → 撤销分享</td></tr>
+</table>
+
+<h2>5.2 功能详情</h2>
+
+<h3>F-1 钥匙开通</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>前置条件</td><td>用户已登录、已绑定车辆、车辆支持数字钥匙</td></tr>
+<tr><td>触发入口</td><td>车辆详情页「开通数字钥匙」按钮</td></tr>
+<tr><td>验证流程</td><td>① 阅读协议→② 身份验证（人脸/密码/验证码三选一）→③ 发起开通</td></tr>
+<tr><td>后台流程</td><td>① 生成密钥对→② 上传公钥→③ 车端签发凭证→④ 加密下发→⑤ 写入安全存储</td></tr>
+<tr><td>失败处理</td><td>网络超时→重试；车端无响应→联系客服；验证失败→引导重试</td></tr>
+<tr><td>UI 要求</td><td>完整流程引导动画，每步骤显示加载状态和进度</td></tr>
+</table>
+
+<h3>F-2 钥匙列表与详情</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>入口</td><td>Tab「我的」→「我的车辆」→ 选择车辆 →「数字钥匙」</td></tr>
+<tr><td>列表展示</td><td>① 本机钥匙 ② 已接收分享钥匙 ③ 已分享出的钥匙</td></tr>
+<tr><td>钥匙详情</td><td>车辆信息、钥匙状态、开通时间、有效期、最后使用时间</td></tr>
+<tr><td>快捷操作</td><td>分享钥匙（车主）、钥匙解绑（车主）、刷新钥匙状态</td></tr>
+</table>
+
+<h3>F-3 BLE 近场控制</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>通信协议</td><td>BLE 5.0+，基于 SDK 封装的加密通信协议</td></tr>
+<tr><td>开锁流程</td><td>检测车辆广播→安全连接→双向认证→发送指令→车端执行</td></tr>
+<tr><td>闭锁流程</td><td>离车信号弱于阈值或 App 端手动闭锁</td></tr>
+<tr><td>后台运行</td><td>iOS：Bluetooth LE BG Mode；Android：前台服务+低功耗扫描</td></tr>
+<tr><td>信号阈值</td><td>开锁：RSSI > -70dBm（约 2-3m）；闭锁：RSSI < -85dBm（约 5-8m）</td></tr>
+</table>
+
+<h3>F-4 NFC 开锁</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>技术方案</td><td>iOS：Apple Wallet NFC 或 App Clip；Android：HCE</td></tr>
+<tr><td>使用流程</td><td>手机靠近 NFC 感应区→NFC 唤醒 App→验证→开锁</td></tr>
+</table>
+
+<h3>F-5 钥匙分享</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>发起分享</td><td>选择方式→设置权限和有效期→发送邀请</td></tr>
+<tr><td>接收分享</td><td>收到通知→打开 App→确认→下载至本地</td></tr>
+<tr><td>权限设置</td><td>开锁/启动/后备箱权限、有效期（精确到小时）</td></tr>
+<tr><td>限制条件</td><td>每车最多分享 5 个用户；最小有效期 1 小时</td></tr>
+</table>
+
+<h3>F-6 钥匙解绑与删除</h3>
+<table>
+<tr><th>项目</th><th>说明</th></tr>
+<tr><td>车主解绑</td><td>完全解除绑定，需身份验证确认</td></tr>
+<tr><td>换机迁移</td><td>当前版本需重新开通（二期支持无感迁移）</td></tr>
+<tr><td>卖车/过户</td><td>先解绑全部钥匙，新车主重新开通</td></tr>
+</table>
+
+<!-- ============== 6. 交互流程 ============== -->
+<div class="page-break"></div>
+<h1>6. 交互流程</h1>
+
+<h2>6.1 开通数字钥匙主流程</h2>
+<div class="flow">App 启动 → 进入「我的车辆」 → 选择已绑定车辆
+  ├── 不支持 → 展示「即将支持」灰态
+  └── 支持 →「开通数字钥匙」
+           ├── 同意协议 → 身份验证
+           │              ├── 通过 → 生成钥匙 → 开通成功
+           │              └── 失败 → 重试/切换方式
+           └── 已有钥匙 → 展示钥匙列表</div>
+
+<h2>6.2 BLE 近场开锁流程（后台）</h2>
+<div class="flow">用户靠近车辆（约 3-5 米）
+  ├── BLE 扫描到车辆广播
+  ├── 建立 GATT 连接
+  ├── 安全认证（挑战-响应）
+  │   ├── 成功 → 发送开锁指令
+  │   │          ├── 车端执行 → 通知「已开锁」
+  │   │          └── 超时 → 提示重试
+  │   └── 失败 → 断开重扫
+  └── 离车（>5m，延时 5s）→ 自动闭锁</div>
+
+<h2>6.3 钥匙分享流程</h2>
+<div class="flow">车主 → 钥匙详情 →「分享钥匙」
+  ├── 选择方式（手机号/通讯录/二维码）
+  ├── 设置权限和有效期（默认 7 天）
+  ├── 发送邀请
+  │   ├── 对方接受 → 钥匙下发 → 通知车主
+  │   └── 24h 未接受 → 过期
+  └── 车主撤销 → 对方钥匙失效</div>
+
+<!-- ============== 7. 非功能需求 ============== -->
+<div class="page-break"></div>
+<h1>7. 非功能需求</h1>
+
+<h2>7.1 性能要求</h2>
+<table>
+<tr><th>指标</th><th>目标值</th><th>测量方法</th></tr>
+<tr><td>开锁响应时间（BLE）</td><td>≤ 3 秒</td><td>端到端埋点</td></tr>
+<tr><td>开锁响应时间（NFC）</td><td>≤ 2 秒</td><td>端到端埋点</td></tr>
+<tr><td>闭锁响应时间</td><td>≤ 5 秒</td><td>端到端埋点</td></tr>
+<tr><td>钥匙开通耗时</td><td>≤ 30 秒</td><td>端到端埋点</td></tr>
+<tr><td>钥匙分享送达率</td><td>≥ 99%</td><td>服务端统计</td></tr>
+<tr><td>App 包体积增加</td><td>≤ 5 MB</td><td>构建产物对比</td></tr>
+<tr><td>后台功耗增加</td><td>≤ 5%</td><td>电量测试 Profile</td></tr>
+<tr><td>并发支持</td><td>≥ 10 万同时在线</td><td>压测</td></tr>
+</table>
+
+<h2>7.2 兼容性要求</h2>
+<table>
+<tr><th>维度</th><th>要求</th></tr>
+<tr><td>iOS 最低版本</td><td>iOS 15.0+</td></tr>
+<tr><td>Android 最低版本</td><td>Android 10.0+ (API 29)</td></tr>
+<tr><td>推荐机型覆盖</td><td>近 3 年主流旗舰及中端机型（TOP 50 覆盖率 > 90%）</td></tr>
+<tr><td>BLE 版本</td><td>BLE 4.2+（推荐 BLE 5.0+）</td></tr>
+<tr><td>NFC</td><td>Android：HCE；iOS：iPhone XS 及以上</td></tr>
+</table>
+
+<h2>7.3 稳定性要求</h2>
+<table>
+<tr><th>指标</th><th>目标值</th></tr>
+<tr><td>SDK Crash 率</td><td>≤ 0.01%</td></tr>
+<tr><td>开锁成功率</td><td>≥ 99.5%</td></tr>
+<tr><td>启动车辆成功率</td><td>≥ 99%</td></tr>
+<tr><td>钥匙分享成功率</td><td>≥ 99.5%</td></tr>
+<tr><td>后台保活率（Android 主流机型）</td><td>≥ 95%</td></tr>
+<tr><td>平均无故障时间</td><td>≥ 720 小时</td></tr>
+</table>
+
+<h2>7.4 可用性要求</h2>
+<table>
+<tr><th>场景</th><th>响应/状态</th></tr>
+<tr><td>App 正常在线</td><td>即时响应</td></tr>
+<tr><td>App 后台被杀死（iOS）</td><td>BLE 后台模式可唤醒</td></tr>
+<tr><td>手机飞行模式</td><td>BLE/NFC 近场功能仍可用（已缓存钥匙凭证）</td></tr>
+<tr><td>无网络环境</td><td>支持近场开锁和启动，不支持分享/开通</td></tr>
+</table>
+
+<h2>7.5 功耗要求</h2>
+<table>
+<tr><th>场景</th><th>耗电量增加</th></tr>
+<tr><td>待机（BLE 广播扫描）</td><td>≤ 2% / 天</td></tr>
+<tr><td>频繁使用（>10 次/天）</td><td>≤ 5% / 天</td></tr>
+<tr><td>NFC 触碰</td><td>每次 ≤ 0.1% 电量</td></tr>
+</table>
+
+<!-- ============== 8. 数据与隐私安全 ============== -->
+<div class="page-break"></div>
+<h1>8. 数据与隐私安全</h1>
+
+<h2>8.1 数据采集</h2>
+<table>
+<tr><th>数据类型</th><th>采集目的</th><th>是否必要</th><th>存储位置</th></tr>
+<tr><td>车辆 VIN</td><td>绑定车辆身份</td><td>必要</td><td>服务端加密存储</td></tr>
+<tr><td>钥匙凭证</td><td>数字钥匙功能实现</td><td>必要</td><td>手机安全存储区</td></tr>
+<tr><td>BLE 信号强度</td><td>近场测距</td><td>必要</td><td>实时处理，不持久化</td></tr>
+<tr><td>操作记录</td><td>安全审计</td><td>必要</td><td>服务端（90 天）</td></tr>
+</table>
+
+<h2>8.2 安全要求</h2>
+<table>
+<tr><th>要求</th><th>说明</th></tr>
+<tr><td>密钥存储</td><td>iOS Keychain + Secure Enclave / Android KeyStore + TEE</td></tr>
+<tr><td>通信加密</td><td>ECDH 密钥协商 + AES-128-GCM</td></tr>
+<tr><td>防重放攻击</td><td>指令序列号 + 时间戳双因子防重放</td></tr>
+<tr><td>越狱/Root 检测</td><td>检测到越狱/Root 环境阻止钥匙凭证导出</td></tr>
+<tr><td>远程擦除</td><td>车主可通过服务端远程删除被盗手机上的钥匙凭证</td></tr>
+</table>
+
+<h2>8.3 合规要求</h2>
+<ol>
+<li>符合《个人信息保护法》（PIPL）要求</li>
+<li>数据跨境传输评估（如 SDK 厂商为境外服务商）</li>
+<li>隐私协议中明确说明数字钥匙功能的数据采集与使用</li>
+<li>提供用户注销账号后钥匙数据的完整删除机制</li>
+</ol>
+
+<!-- ============== 9. 依赖与对接要求 ============== -->
+<div class="page-break"></div>
+<h1>9. 依赖与对接要求</h1>
+
+<h2>9.1 SDK 选型要求</h2>
+<table>
+<tr><th>维度</th><th>要求</th></tr>
+<tr><td>支持协议</td><td>BLE 5.0+、NFC（HCE + Apple Wallet）、可选 UWB</td></tr>
+<tr><td>安全方案</td><td>硬件级密钥存储、符合 CCC 标准</td></tr>
+<tr><td>平台支持</td><td>iOS SDK + Android SDK</td></tr>
+<tr><td>文档完善度</td><td>完整集成文档、API 参考、Demo 工程</td></tr>
+</table>
+
+<h2>9.2 内部对接方</h2>
+<table>
+<tr><th>团队</th><th>对接内容</th></tr>
+<tr><td>客户端（iOS）</td><td>SDK 集成、UI 交互、BLE/NFC 逻辑</td></tr>
+<tr><td>客户端（Android）</td><td>SDK 集成、UI 交互、BLE/NFC 逻辑、后台保活</td></tr>
+<tr><td>后端</td><td>钥匙管理 API、用户鉴权、操作记录存储</td></tr>
+<tr><td>车端团队</td><td>车端 BLE/NFC 模块联调、钥匙签发</td></tr>
+<tr><td>安全团队</td><td>安全方案评审、密钥管理方案</td></tr>
+<tr><td>测试团队</td><td>真机兼容性测试、稳定性测试、安全测试</td></tr>
+</table>
+
+<h2>9.3 外部依赖</h2>
+<table>
+<tr><th>依赖项</th><th>说明</th><th>状态</th></tr>
+<tr><td>数字钥匙 SDK</td><td>第三方 SDK（待选型）</td><td>待确定</td></tr>
+<tr><td>车端 BLE/NFC 模块</td><td>车辆硬件支持</td><td>已就绪</td></tr>
+<tr><td>推送服务</td><td>钥匙分享通知</td><td>已接入</td></tr>
+<tr><td>身份验证服务</td><td>人脸/指纹/支付密码</td><td>已接入</td></tr>
+<tr><td>云密钥管理服务（KMS）</td><td>钥匙签发与密钥管理</td><td>待接入</td></tr>
+</table>
+
+<!-- ============== 10. 排期与里程碑 ============== -->
+<div class="page-break"></div>
+<h1>10. 排期与里程碑</h1>
+
+<h2>10.1 阶段划分</h2>
+<table>
+<tr><th>阶段</th><th>周期</th><th>主要内容</th></tr>
+<tr><td>Phase 0：技术预研</td><td>4 周</td><td>SDK 选型评估与 PoC、安全方案评审、联调环境搭建</td></tr>
+<tr><td>Phase 1：核心功能开发</td><td>6 周</td><td>SDK 集成、钥匙开通管理、BLE 近场控制、后端 API</td></tr>
+<tr><td>Phase 2：进阶功能开发</td><td>4 周</td><td>NFC 开锁、钥匙分享、操作记录、安全加固</td></tr>
+<tr><td>Phase 3：联调与测试</td><td>4 周</td><td>车端联调、真机兼容性测试、稳定性压测、安全测试</td></tr>
+<tr><td>Phase 4：灰度上线</td><td>2 周</td><td>内部灰度 5%、Bug 修复、舆情监控、全量发布</td></tr>
+</table>
+
+<h2>10.2 关键里程碑</h2>
+<table>
+<tr><th>里程碑</th><th>时间</th><th>交付物</th></tr>
+<tr><td>M0 - 技术评审完成</td><td>Phase 0 结束</td><td>SDK 选型报告、技术方案设计文档</td></tr>
+<tr><td>M1 - Alpha 版本</td><td>Phase 1 结束</td><td>内部 Alpha 版（基础功能可用）</td></tr>
+<tr><td>M2 - Beta 版本</td><td>Phase 2 结束</td><td>功能完整的 Beta 版</td></tr>
+<tr><td>M3 - RC 版本</td><td>Phase 3 结束</td><td>通过全部测试的 RC 版本</td></tr>
+<tr><td>M4 - 全量发布</td><td>Phase 4 结束</td><td>正式上线</td></tr>
+</table>
+
+<h2>10.3 风险评估</h2>
+<table>
+<tr><th>风险</th><th>影响</th><th>概率</th><th>应对措施</th></tr>
+<tr><td>SDK 选型周期超预期</td><td>整体延期</td><td>中</td><td>提前启动 PoC，准备备选方案</td></tr>
+<tr><td>车端联调环境不稳定</td><td>开发阻塞</td><td>高</td><td>建立车端仿真环境本地调试</td></tr>
+<tr><td>Android 后台保活差异大</td><td>部分机型体验差</td><td>中</td><td>制定兼容性矩阵，引导用户设置</td></tr>
+<tr><td>苹果 NFC 授权周期不确定</td><td>NFC 功能延期</td><td>高</td><td>优先 BLE 方案，NFC 第二阶段</td></tr>
+</table>
+
+<!-- ============== 11. 验收标准 ============== -->
+<div class="page-break"></div>
+<h1>11. 验收标准</h1>
+
+<h2>11.1 功能验收标准</h2>
+<table>
+<tr><th>编号</th><th>验收项</th><th>通过标准</th></tr>
+<tr><td>AT-01</td><td>数字钥匙开通</td><td>成功开通并生成密钥，手机端可正常存储</td></tr>
+<tr><td>AT-02</td><td>BLE 近场开锁</td><td>靠近 ≤ 3 秒完成开锁，成功率 ≥ 99.5%</td></tr>
+<tr><td>AT-03</td><td>BLE 离车闭锁</td><td>离车 5-8 米自动闭锁，误闭锁率 < 0.1%</td></tr>
+<tr><td>AT-04</td><td>NFC 开锁</td><td>触碰 NFC 感应区 ≤ 2 秒完成开锁</td></tr>
+<tr><td>AT-05</td><td>启动车辆</td><td>车内蓝牙连接可正常启动车辆</td></tr>
+<tr><td>AT-06</td><td>钥匙分享发送</td><td>车主可正常发起分享，设置权限和有效期</td></tr>
+<tr><td>AT-07</td><td>钥匙分享接收</td><td>授权用户可接收并下载钥匙</td></tr>
+<tr><td>AT-08</td><td>撤销分享</td><td>撤销后对方钥匙即时失效</td></tr>
+<tr><td>AT-09</td><td>钥匙解绑</td><td>解绑后钥匙凭证从手机端和服务端同时删除</td></tr>
+<tr><td>AT-10</td><td>操作记录</td><td>正确记录不少于 90 天的操作历史</td></tr>
+</table>
+
+<h2>11.2 非功能验收标准</h2>
+<table>
+<tr><th>编号</th><th>验收项</th><th>通过标准</th></tr>
+<tr><td>NFR-01</td><td>包体积增量</td><td>App 包体积增加 ≤ 5MB</td></tr>
+<tr><td>NFR-02</td><td>新增 Crash 率</td><td>集成后新 Crash 率 ≤ 0.01%</td></tr>
+<tr><td>NFR-03</td><td>功耗测试</td><td>待机功耗增加 ≤ 2% / 天</td></tr>
+<tr><td>NFR-04</td><td>兼容性</td><td>TOP 50 机型 + 已覆盖 OS 版本全部通过</td></tr>
+<tr><td>NFR-05</td><td>安全测试</td><td>渗透测试无高危漏洞，中危已修复</td></tr>
+<tr><td>NFR-06</td><td>后台保活（Android）</td><td>TOP 10 主流机型后台保活率 ≥ 95%</td></tr>
+</table>
+
+<!-- ============== 12. 附录 ============== -->
+<div class="page-break"></div>
+<h1>12. 附录</h1>
+
+<h2>12.1 参考文档</h2>
+<table>
+<tr><th>文档</th><th>说明</th></tr>
+<tr><td>CCC Digital Key 技术规范 R3</td><td>行业标准参考</td></tr>
+<tr><td>SDK 厂商技术白皮书</td><td>待选型后补充</td></tr>
+<tr><td>车端 BLE/NFC 接口文档</td><td>车端团队提供</td></tr>
+<tr><td>现有 App 技术架构文档</td><td>集成基座参考</td></tr>
+</table>
+
+<h2>12.2 开放问题（Open Issues）</h2>
+<table>
+<tr><th>编号</th><th>问题描述</th><th>责任人</th><th>状态</th></tr>
+<tr><td>OI-01</td><td>SDK 厂商尚未最终确定</td><td>产品</td><td>推进中</td></tr>
+<tr><td>OI-02</td><td>Apple NFC 授权申请流程及周期</td><td>客户端</td><td>待确认</td></tr>
+<tr><td>OI-03</td><td>车端 BLE 广播协议细节是否满足需求</td><td>车端团队</td><td>确认中</td></tr>
+<tr><td>OI-04</td><td>最低 iOS/Android 版本是否需提高</td><td>产品+客户端</td><td>待评估</td></tr>
+<tr><td>OI-05</td><td>隐私协议条款更新是否需要法务审核</td><td>法务</td><td>待同步</td></tr>
+</table>
+
+<br/><br/>
+<p style="text-align:center;color:#888;">—— 文档结束 ——</p>
+<p style="text-align:center;color:#aaa;font-size:10pt;">本文档由 Claude 生成，仅供参考。实际产品决策请结合业务实际情况进行调整。</p>
+
+</body>
+</html>

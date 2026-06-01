@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苇渡智利车队管理系统</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ========== Reset & Base ========== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f6f8;--surface:#fff;--text:#1a1a2e;--text2:#6b7280;
+  --border:#e5e7eb;--primary:#1e3a5f;--primary-light:#2d5a87;
+  --accent:#2563eb;--success:#059669;--warning:#d97706;
+  --danger:#dc2626;--info:#0891b2;--sidebar-bg:#0f1a2e;
+  --sidebar-text:#c8cdd5;--sidebar-active:#1e3a5f;--sidebar-hover:#162742;
+  --shadow:0 1px 3px rgba(0,0,0,.08);--radius:6px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+/* ========== Sidebar ========== */
+.sidebar{width:240px;min-width:240px;background:var(--sidebar-bg);color:var(--sidebar-text);display:flex;flex-direction:column;z-index:100;overflow-y:auto}
+.sidebar-logo{padding:18px 20px;font-size:15px;font-weight:700;color:#fff;border-bottom:1px solid rgba(255,255,255,.08);line-height:1.4}
+.sidebar-nav{flex:1;padding:8px 0}
+.nav-item{display:flex;align-items:center;padding:11px 20px;cursor:pointer;font-size:13.5px;transition:all .15s;gap:10px;user-select:none;position:relative}
+.nav-item:hover{background:var(--sidebar-hover);color:#e0e4ea}
+.nav-item.active{background:var(--sidebar-active);color:#fff;font-weight:600}
+.nav-item .icon{width:18px;text-align:center;font-size:14px;flex-shrink:0}
+.nav-item .arrow{margin-left:auto;font-size:10px;transition:transform .2s}
+.nav-item .arrow.open{transform:rotate(90deg)}
+.submenu{overflow:hidden;max-height:0;transition:max-height .25s ease}
+.submenu.open{max-height:500px}
+.submenu .nav-item{padding-left:48px;font-size:13px}
+
+/* ========== Top Bar ========== */
+.topbar{height:52px;min-height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;padding:0 24px;gap:16px;font-size:13px;z-index:50}
+.topbar .tenant{color:var(--text);font-weight:500;margin-right:auto}
+.topbar .lang-btn,.topbar .action-btn{padding:6px 14px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;background:var(--surface);color:var(--text);font-size:12.5px;transition:all .15s}
+.topbar .lang-btn:hover,.topbar .action-btn:hover{background:var(--bg);border-color:#c4c9d0}
+
+/* ========== Main Content ========== */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.page{display:none}
+.page.active{display:block}
+
+/* ========== Cards ========== */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px}
+.stat-card .stat-label{font-size:12px;color:var(--text2)}
+.stat-card .stat-value{font-size:22px;font-weight:700;color:var(--text)}
+.stat-card .stat-unit{font-size:11px;color:var(--text2)}
+
+.section-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px}
+.section-card .card-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.section-card .card-body{padding:16px 18px}
+
+/* ========== Table ========== */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:var(--bg);color:var(--text2);font-weight:600;font-size:12px;border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+tr:hover td{background:#f8fafc}
+.badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block}
+.badge-success{background:#d1fae5;color:var(--success)}
+.badge-warning{background:#fef3c7;color:var(--warning)}
+.badge-danger{background:#fee2e2;color:var(--danger)}
+.badge-info{background:#dbeafe;color:var(--accent)}
+
+/* ========== Pagination ========== */
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:14px 0 0}
+.pagination button{padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer;font-size:12.5px;transition:all .15s}
+.pagination button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.pagination button:disabled{opacity:.4;cursor:default}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pagination .page-info{font-size:12px;color:var(--text2);margin:0 8px}
+
+/* ========== Form ========== */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;font-weight:600;color:var(--text2)}
+.form-group input,.form-group select{padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);background:var(--surface);outline:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary)}
+.btn{padding:8px 18px;border:none;border-radius:var(--radius);font-size:13px;cursor:pointer;font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-outline{background:var(--surface);color:var(--primary);border:1px solid var(--primary)}
+.btn-outline:hover{background:var(--bg)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.action-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+
+/* ========== Map ========== */
+#dashboard-map{height:380px;border-radius:var(--radius);z-index:1}
+.vehicle-popup{font-size:12px;line-height:1.6}
+.vehicle-popup strong{font-size:13px}
+
+/* ========== Modal ========== */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:8px;width:90%;max-width:700px;max-height:85vh;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.modal-lg{max-width:1000px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-header h3{font-size:15px;font-weight:600}
+.modal-close{width:28px;height:28px;border:none;background:none;cursor:pointer;font-size:18px;color:var(--text2);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--bg)}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+/* ========== Tabs ========== */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:16px}
+.tab-btn{padding:8px 18px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--text2);font-weight:500;transition:all .15s;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary)}
+
+/* ========== Chart container ========== */
+.chart-wrap{height:280px;position:relative}
+
+/* ========== Misc ========== */
+.alert-row{background:#fef2f2!important}
+.empty-state{text-align:center;padding:40px;color:var(--text2);font-size:14px}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff}
+.rank-1{background:#f59e0b}.rank-2{background:#94a3b8}.rank-3{background:#b45309}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.search-box{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.gap-8{gap:8px}
+.mt-12{margin-top:12px}
+.text-sm{font-size:12px;color:var(--text2)}
+.text-danger{color:var(--danger)}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chart-half{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.chart-half h4{font-size:13px;font-weight:600;margin-bottom:12px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.detail-item{background:var(--bg);padding:12px;border-radius:var(--radius)}
+.detail-item .dl{font-size:11px;color:var(--text2)}
+.detail-item .dv{font-size:16px;font-weight:700;margin-top:2px}
+.suggestion-box{background:#f0fdf4;border-left:3px solid var(--success);padding:12px 16px;border-radius:4px;font-size:13px;line-height:1.8;margin-top:12px}
+.risk-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.risk-tag{padding:3px 10px;border-radius:12px;font-size:11px;cursor:pointer;border:1px solid #d1d5db;transition:all .15s;user-select:none;background:var(--surface)}
+.risk-tag.active{color:#fff;border-color:transparent}
+.risk-tag.inactive{opacity:.5;background:#f3f4f6}
+.risk-tag.all-btn{border-color:var(--primary);color:var(--primary);font-weight:600}
+.risk-tag.all-btn:hover{background:var(--primary);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar">
+  <div class="sidebar-logo" data-i18n="appName">苇渡智利车队管理系统</div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span><span data-i18n="menu.dashboard">数据看板</span></div>
+    <div class="nav-item" data-menu="vehicle"><span class="icon">🚛</span><span data-i18n="menu.vehicle">车辆管理</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="vehicle">
+      <div class="nav-item" data-page="vehicle-list"><span data-i18n="menu.vehicleList">车辆列表</span></div>
+    </div>
+    <div class="nav-item" data-menu="fence"><span class="icon">📍</span><span data-i18n="menu.fence">围栏管理</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="fence">
+      <div class="nav-item" data-page="fence-list"><span data-i18n="menu.fenceList">围栏列表</span></div>
+    </div>
+    <div class="nav-item" data-menu="alert"><span class="icon">⚠️</span><span data-i18n="menu.alert">风控预警</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="alert">
+      <div class="nav-item" data-page="alert-fence"><span data-i18n="menu.alertFence">围栏报警</span></div>
+      <div class="nav-item" data-page="alert-fault"><span data-i18n="menu.alertFault">故障报警</span></div>
+      <div class="nav-item" data-page="alert-battery"><span data-i18n="menu.alertBattery">电池报警</span></div>
+    </div>
+    <div class="nav-item" data-menu="driving"><span class="icon">🚗</span><span data-i18n="menu.driving">驾驶行为</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="driving">
+      <div class="nav-item" data-page="driving-warnings"><span data-i18n="menu.drivingWarnings">驾驶预警记录</span></div>
+      <div class="nav-item" data-page="driving-reports"><span data-i18n="menu.drivingReports">驾驶报告</span></div>
+    </div>
+    <div class="nav-item" data-menu="battery"><span class="icon">🔋</span><span data-i18n="menu.battery">电池管理</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="battery">
+      <div class="nav-item" data-page="battery-monitor"><span data-i18n="menu.batteryMonitor">电池监控</span></div>
+      <div class="nav-item" data-page="battery-records"><span data-i18n="menu.batteryRecords">充放电记录</span></div>
+    </div>
+    <div class="nav-item" data-menu="mileage"><span class="icon">🛣️</span><span data-i18n="menu.mileage">里程管理</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="mileage">
+      <div class="nav-item" data-page="trip-records"><span data-i18n="menu.tripRecords">行程记录</span></div>
+      <div class="nav-item" data-page="mileage-reports"><span data-i18n="menu.mileageReports">里程报表</span></div>
+    </div>
+    <div class="nav-item" data-menu="maintenance"><span class="icon">🔧</span><span data-i18n="menu.maintenance">维修管理</span><span class="arrow">▶</span></div>
+    <div class="submenu" data-parent="maintenance">
+      <div class="nav-item" data-page="maintenance-records"><span data-i18n="menu.maintenanceRecords">维修记录</span></div>
+    </div>
+  </nav>
+</aside>
+
+<!-- ========== MAIN ========== -->
+<div class="main">
+  <header class="topbar">
+    <span class="tenant">🏢 <span data-i18n="tenant">租户: 智利物流运输公司</span></span>
+    <button class="lang-btn" onclick="switchLang()" data-i18n="switchLang">English</button>
+    <button class="action-btn" data-i18n="changePwd">修改密码</button>
+    <button class="action-btn" data-i18n="logout">退出登录</button>
+  </header>
+  <div class="content" id="content-area"></div>
+</div>
+
+<!-- ========== MODALS ========== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<script>
+
+// ===================== I18N =====================
+const i18n = {
+  zh: {
+    appName:'苇渡智利车队管理系统',tenant:'租户: 智利物流运输公司',switchLang:'English',changePwd:'修改密码',logout:'退出登录',
+    'menu.dashboard':'数据看板','menu.vehicle':'车辆管理','menu.vehicleList':'车辆列表',
+    'menu.fence':'围栏管理','menu.fenceList':'围栏列表',
+    'menu.alert':'风控预警','menu.alertFence':'围栏报警','menu.alertFault':'故障报警','menu.alertBattery':'电池报警',
+    'menu.driving':'驾驶行为','menu.drivingWarnings':'驾驶预警记录','menu.drivingReports':'驾驶报告',
+    'menu.battery':'电池管理','menu.batteryMonitor':'电池监控','menu.batteryRecords':'充放电记录',
+    'menu.mileage':'里程管理','menu.tripRecords':'行程记录','menu.mileageReports':'里程报表',
+    'menu.maintenance':'维修管理','menu.maintenanceRecords':'维修记录',
+    dashboard:'数据看板',vehicleList:'车辆列表',fenceList:'围栏列表',
+    alertFence:'围栏报警',alertFault:'故障报警',alertBattery:'电池报警',
+    drivingWarnings:'驾驶预警记录',drivingReports:'驾驶报告',
+    batteryMonitor:'电池监控',batteryRecords:'充放电记录',
+    tripRecords:'行程记录',mileageReports:'里程报表',maintenanceRecords:'维修记录',
+    totalVehicles:'车辆总数',online:'在线',offline:'离线',todayMileage:'今日里程(km)',totalMileage:'累计总里程(km)',
+    todayDriveWarn:'今日驾驶预警',todayFenceWarn:'今日围栏预警',todayFaultWarn:'今日故障预警',todayLowBattery:'今日低电报警',
+    drivingRiskChart:'驾驶风险分布（小时级）',vehicleMap:'车辆实时位置（智利·圣地亚哥）',
+    todayWarnRank:'今日预警排行',plateNo:'车牌号',warnCount:'预警次数',
+    search:'查询',create:'创建',batchImport:'批量导入',edit:'编辑',delete:'删除',view:'查看',detail:'详情',
+    vin:'VIN码',model:'车型',color:'车辆颜色',batteryVer:'电池版本',purchaseDate:'购车时间',
+    vehicleAge:'车龄',totalKm:'累计行驶里程',soc:'剩余电量',actions:'操作',
+    fenceName:'围栏名称',fenceType:'围栏类型',usedVehicles:'使用车辆',status:'围栏状态',
+    createTime:'创建时间',enabled:'启用',disabled:'禁用',inFence:'入栏',outFence:'出栏',
+    alarmTime:'报警时间',riskType:'风险类别',oneClickRepair:'一键报修',
+    riskLevel:'风险等级',driveScore:'驾驶评分',week:'周',month:'月',
+    reportDetail:'报告详情',close:'关闭',save:'保存',cancel:'取消',
+    platePrefix:'BB',no:'编号',speed:'行车速度(km/h)',location:'触发位置',
+    reportPeriod:'报告周期',overview:'整体数据概览',totalDriveTime:'累计行驶时长(h)',
+    nightDriveKm:'夜间驾驶里程(km)',nightDriveTime:'夜间驾驶时长(h)',
+    continuousOvertime:'连续驾驶超时时长(h)',fatiguePer100km:'百公里疲劳次数',
+    aebPer100km:'百公里AEB触发次数',hardAccel:'急加速次数',hardDecel:'急减速次数',hardTurn:'急转弯次数',
+    mileageTrend:'行驶里程趋势',driveTimeDist:'驾驶时间段占比',areaDist:'行驶区域分布',
+    riskEventTrend:'风险事件趋势',suggestions:'驾驶改善建议',
+    batteryHealth:'电池健康度',batteryAvgTemp:'电池均温(°C)',range:'续航里程(km)',
+    lowBatteryAlert:'低电量报警',totalCharges:'累计充电次数',dailyEnergyTrend:'日均电耗趋势(kWh/100km)',
+    chargeRecords:'充电记录',dischargeRecords:'放电记录',chargeTime:'充电时间',dischargeTime:'放电时间',
+    voltage:'电压(V)',current:'电流(A)',power:'功率(kW)',
+    beforeCharge:'充电前电量(%)',afterCharge:'充电后电量(%)',duration:'时长(min)',
+    beforeDischarge:'放电前电量(%)',afterDischarge:'放电后电量(%)',
+    repairSuccess:'报修成功，已生成维修记录',repair:'报修',no:'无数据',
+    day:'白天',night:'夜间',city:'城市',
+    riskL1:'一级风险',riskL2:'二级风险',riskL3:'三级风险',riskNone:'无风险',
+    vehicleInfo:'车辆信息',batteryInfo:'电池能耗信息',
+    page:'第','pageOf':'页，共','pageUnit':'页','itemsPerPage':'每页10条',
+    confirmDelete:'确认删除？',importSuccess:'批量导入成功',
+    createSuccess:'创建成功',editSuccess:'编辑成功',deleteSuccess:'删除成功',
+    mapUnavailable:'地图服务暂不可用，请检查网络连接',chartUnavailable:'图表服务暂不可用',
+    suggestionsText:'根据本周期驾驶数据分析，建议驾驶员注意以下方面：1. 减少急加速和急减速操作，保持平稳驾驶节奏；2. 避免长时间连续驾驶，建议每2小时休息15分钟；3. 夜间驾驶时适当降低车速，提高警惕性；4. 定期检查车辆制动系统和轮胎状况。',
+    startTime:'开始时间',endTime:'结束时间',startPoint:'起点',endPoint:'终点',
+    tripMileage:'行驶里程(km)',tripDuration:'行驶时长',avgSpeed:'平均车速(km/h)',
+    maxSpeed:'最高车速(km/h)',minSpeed:'最低车速(km/h)',tripWarnings:'驾驶预警次数',
+    tripDetail:'行程详情',warningDetail:'预警明细',
+    daily:'日',weekly:'周',monthly:'月',yearly:'年',
+    dimensionDate:'日期',dimensionWeek:'周次',dimensionMonth:'月份',dimensionYear:'年份',
+    dayMileage:'日里程(km)',weekMileage:'周里程(km)',monthMileage:'月里程(km)',yearMileage:'年里程(km)',
+    maintenanceType:'维修类型',maintenanceDesc:'维修描述',
+    repairTypeAlarm:'报警类',repairTypeMaintenance:'保养类',repairTypeAccident:'事故类',
+    repairStartTime:'维修开始时间',repairEndTime:'维修结束时间',recorder:'记录人',
+    repairStatus:'维修状态',repairing:'维修中',repaired:'维修完成',
+    completeRepair:'完成维修',remove:'移除',createMaintenance:'创建维修记录',
+    maintenanceDetail:'维修详情',faultSource:'故障来源',
+  },
+  en: {
+    appName:'Weidu Chile Fleet Management',tenant:'Tenant: Chile Logistics Co.',
+    switchLang:'中文',changePwd:'Change Password',logout:'Logout',
+    'menu.dashboard':'Dashboard','menu.vehicle':'Vehicle Mgmt','menu.vehicleList':'Vehicle List',
+    'menu.fence':'Geofence Mgmt','menu.fenceList':'Fence List',
+    'menu.alert':'Risk Alerts','menu.alertFence':'Fence Alarms','menu.alertFault':'Fault Alarms','menu.alertBattery':'Battery Alarms',
+    'menu.driving':'Driving Behavior','menu.drivingWarnings':'Warning Records','menu.drivingReports':'Driving Reports',
+    'menu.battery':'Battery Mgmt','menu.batteryMonitor':'Battery Monitor','menu.batteryRecords':'Charge/Discharge',
+    'menu.mileage':'Mileage Mgmt','menu.tripRecords':'Trip Records','menu.mileageReports':'Mileage Reports',
+    'menu.maintenance':'Maintenance','menu.maintenanceRecords':'Repair Records',
+    dashboard:'Dashboard',vehicleList:'Vehicle List',fenceList:'Fence List',
+    alertFence:'Fence Alarms',alertFault:'Fault Alarms',alertBattery:'Battery Alarms',
+    drivingWarnings:'Warning Records',drivingReports:'Driving Reports',
+    batteryMonitor:'Battery Monitor',batteryRecords:'Charge/Discharge Records',
+    tripRecords:'Trip Records',mileageReports:'Mileage Reports',maintenanceRecords:'Repair Records',
+    totalVehicles:'Total Vehicles',online:'Online',offline:'Offline',todayMileage:'Today Mileage(km)',totalMileage:'Total Mileage(km)',
+    todayDriveWarn:'Driving Alerts',todayFenceWarn:'Fence Alerts',todayFaultWarn:'Fault Alerts',todayLowBattery:'Low Battery Alerts',
+    drivingRiskChart:'Driving Risk Distribution (Hourly)',vehicleMap:'Real-time Vehicle Location (Santiago, Chile)',
+    todayWarnRank:'Today Alert Ranking',plateNo:'Plate No.',warnCount:'Alert Count',
+    search:'Search',create:'Create',batchImport:'Batch Import',edit:'Edit',delete:'Delete',view:'View',detail:'Detail',
+    vin:'VIN',model:'Model',color:'Color',batteryVer:'Battery Ver.',purchaseDate:'Purchase Date',
+    vehicleAge:'Age',totalKm:'Total Mileage',soc:'SOC',actions:'Actions',
+    fenceName:'Fence Name',fenceType:'Fence Type',usedVehicles:'Vehicles',status:'Status',
+    createTime:'Created',enabled:'Enabled',disabled:'Disabled',inFence:'Enter',outFence:'Exit',
+    alarmTime:'Alarm Time',riskType:'Risk Type',oneClickRepair:'Repair',
+    riskLevel:'Risk Level',driveScore:'Driving Score',week:'Weekly',month:'Monthly',
+    reportDetail:'Report Detail',close:'Close',save:'Save',cancel:'Cancel',
+    platePrefix:'BB',no:'No.',speed:'Speed(km/h)',location:'Location',
+    reportPeriod:'Report Period',overview:'Overview',totalDriveTime:'Total Drive Time(h)',
+    nightDriveKm:'Night Driving(km)',nightDriveTime:'Night Driving(h)',
+    continuousOvertime:'Continuous Overtime(h)',fatiguePer100km:'Fatigue/100km',
+    aebPer100km:'AEB/100km',hardAccel:'Hard Accel.',hardDecel:'Hard Decel.',hardTurn:'Hard Turns',
+    mileageTrend:'Mileage Trend',driveTimeDist:'Driving Time Distribution',areaDist:'Area Distribution',
+    riskEventTrend:'Risk Event Trend',suggestions:'Driving Improvement Suggestions',
+    batteryHealth:'Battery Health',batteryAvgTemp:'Avg Battery Temp(°C)',range:'Range(km)',
+    lowBatteryAlert:'Low Battery Alert',totalCharges:'Total Charges',dailyEnergyTrend:'Daily Energy Trend(kWh/100km)',
+    chargeRecords:'Charge Records',dischargeRecords:'Discharge Records',chargeTime:'Charge Time',dischargeTime:'Discharge Time',
+    voltage:'Voltage(V)',current:'Current(A)',power:'Power(kW)',
+    beforeCharge:'SOC Before(%)',afterCharge:'SOC After(%)',duration:'Duration(min)',
+    beforeDischarge:'SOC Before(%)',afterDischarge:'SOC After(%)',
+    repairSuccess:'Repair request submitted. Maintenance record created.',repair:'Repair',no:'No data',
+    day:'Day',night:'Night',city:'City',
+    riskL1:'Level 1 Risk',riskL2:'Level 2 Risk',riskL3:'Level 3 Risk',riskNone:'No Risk',
+    vehicleInfo:'Vehicle Info',batteryInfo:'Battery Energy Info',
+    page:'Page ','pageOf':' of ','pageUnit':'','itemsPerPage':'10 items/page',
+    confirmDelete:'Confirm delete?',importSuccess:'Import successful',
+    createSuccess:'Created successfully',editSuccess:'Updated successfully',deleteSuccess:'Deleted successfully',
+    mapUnavailable:'Map service unavailable. Please check network.',chartUnavailable:'Chart service unavailable',
+    suggestionsText:'Based on this period\'s driving data, we recommend: 1. Reduce hard acceleration and deceleration, maintain smooth driving; 2. Avoid prolonged continuous driving, take a 15-min break every 2 hours; 3. Reduce speed appropriately during night driving and stay alert; 4. Regularly check brake system and tire condition.',
+    startTime:'Start Time',endTime:'End Time',startPoint:'Start',endPoint:'End',
+    tripMileage:'Mileage(km)',tripDuration:'Duration',avgSpeed:'Avg Speed(km/h)',
+    maxSpeed:'Max Speed(km/h)',minSpeed:'Min Speed(km/h)',tripWarnings:'Warnings',
+    tripDetail:'Trip Detail',warningDetail:'Warning Details',
+    daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',
+    dimensionDate:'Date',dimensionWeek:'Week',dimensionMonth:'Month',dimensionYear:'Year',
+    dayMileage:'Daily(km)',weekMileage:'Weekly(km)',monthMileage:'Monthly(km)',yearMileage:'Yearly(km)',
+    maintenanceType:'Repair Type',maintenanceDesc:'Description',
+    repairTypeAlarm:'Alarm',repairTypeMaintenance:'Maintenance',repairTypeAccident:'Accident',
+    repairStartTime:'Start Time',repairEndTime:'End Time',recorder:'Recorder',
+    repairStatus:'Status',repairing:'In Progress',repaired:'Completed',
+    completeRepair:'Complete',remove:'Remove',createMaintenance:'Create Repair',
+    maintenanceDetail:'Repair Detail',faultSource:'Fault Source',
+  }
+};
+let lang='zh';
+function t(key){return i18n[lang][key]||key}
+function switchLang(){lang=lang==='zh'?'en':'zh';refreshAll()}
+
+// ===================== DATA =====================
+const riskTypes=['急加速','急转弯','急减速','侧翻','疲劳驾驶','对车AEB制动','对人AEB制动','对车AEB预警','对人AEB预警'];
+const riskTypesEn=['Hard Accel','Sharp Turn','Hard Decel','Rollover','Fatigue','Vehicle AEB Brake','Pedestrian AEB Brake','Vehicle AEB Warning','Pedestrian AEB Warning'];
+function riskName(i){return lang==='zh'?riskTypes[i]:riskTypesEn[i]}
+
+const colors=['白色','银色','蓝色','红色','灰色','黑色'];
+const colorsEn=['White','Silver','Blue','Red','Gray','Black'];
+function colName(i){return lang==='zh'?colors[i]:colorsEn[i]}
+
+// Generate Chilean plates: LLLL-NN format (2015+)
+function genPlate(i){const l='BCDFGHJKLPRSTVWXYZ';let s='';for(let j=0;j<4;j++)s+=l[Math.floor(Math.random()*l.length)];s+='-'+String(Math.floor(Math.random()*90+10));return s}
+
+// Vehicle pool
+const vehicles=[];
+for(let i=1;i<=30;i++){
+  const plate=genPlate(i);
+  const age=Math.floor(Math.random()*4)+1;
+  const totalKm=Math.floor(Math.random()*180000)+20000;
+  vehicles.push({
+    id:i,plate,vin:'WD'+Math.random().toString(36).substring(2,12).toUpperCase(),
+    model:'苇渡E700',modelEn:'Weidu E700',colorIdx:Math.floor(Math.random()*6),
+    batteryVer:'420km版',batteryVerEn:'420km Range',purchaseDate:`202${Math.floor(Math.random()*5)+1}-${String(Math.floor(Math.random()*12)+1).padStart(2,'0')}-${String(Math.floor(Math.random()*28)+1).padStart(2,'0')}`,
+    age,totalKm,soc:Math.floor(Math.random()*60)+20,batteryHealth:Math.floor(Math.random()*15)+82,
+    batteryTemp:(Math.random()*10+25).toFixed(1),range:Math.floor(Math.random()*200)+180,
+    charges:Math.floor(Math.random()*500)+50
+  });
+}
+
+// Fence pool
+const fences=[];
+const fenceNames=['圣地亚哥中心仓库','瓦尔帕莱索港口区','康塞普西翁配送中心','安托法加斯塔矿区','拉塞雷纳服务站'];
+const fenceNamesEn=['Santiago Central Warehouse','Valparaiso Port','Concepcion Distribution','Antofagasta Mining','La Serena Service'];
+for(let i=1;i<=12;i++){
+  const ni=i<=5?i-1:Math.floor(Math.random()*5);
+  fences.push({
+    id:i,name:fenceNames[ni],nameEn:fenceNamesEn[ni],type:Math.random()>.5?'inFence':'outFence',
+    vehicles:[vehicles[Math.floor(Math.random()*30)].plate,vehicles[Math.floor(Math.random()*30)].plate].filter((v,j,a)=>a.indexOf(v)===j).join('、'),
+    status:Math.random()>.25?'enabled':'disabled',
+    createTime:`2026-${String(Math.floor(Math.random()*5)+1).padStart(2,'0')}-${String(Math.floor(Math.random()*28)+1).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`
+  });
+}
+
+// Generate warning records
+function genWarnings(count,typePool){
+  const arr=[];
+  for(let i=0;i<count;i++){
+    const v=vehicles[Math.floor(Math.random()*30)];
+    arr.push({
+      id:i+1,plate:v.plate,riskTypeIdx:typePool?typePool[Math.floor(Math.random()*typePool.length)]:Math.floor(Math.random()*9),
+      time:`2026-05-${String(Math.floor(Math.random()*23)+1).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+      location:'圣地亚哥 '+(['普罗维登西亚','拉斯孔德斯','努尼奥阿','圣地亚哥中心','维塔库拉'][Math.floor(Math.random()*5)]),
+      locationEn:'Santiago '+(['Providencia','Las Condes','Nunoa','Santiago Centro','Vitacura'][Math.floor(Math.random()*5)]),
+      speed:Math.floor(Math.random()*100)+20
+    });
+  }
+  return arr;
+}
+
+const drivingWarnings=genWarnings(45);
+const fenceAlarms=genWarnings(30,[0,1,2,3,4]).map(w=>({...w,riskTypeIdx:w.riskTypeIdx<5?w.riskTypeIdx:4,fenceType:Math.random()>.5?'inFence':'outFence'}));
+
+const faultTypes=['VDC故障报警','CDCU故障报警','BDCU故障报警','ADAS故障报警'];
+const faultTypesEn=['VDC Fault','CDCU Fault','BDCU Fault','ADAS Fault'];
+const faultAlarms=genWarnings(25).map(w=>({...w,riskTypeIdx:Math.floor(Math.random()*4),repaired:Math.random()>.6,faultType:Math.floor(Math.random()*4)}));
+
+const batteryAlarmTypes=['温度差异报警','电池高温报警','SOC低报警','SOC跳变报警','充电故障报警'];
+const batteryAlarmTypesEn=['Temp Diff Alarm','Battery Overheat','Low SOC','SOC Jump','Charge Fault'];
+const batteryAlarms=genWarnings(25).map(w=>({...w,riskTypeIdx:Math.floor(Math.random()*5),repaired:Math.random()>.6,batType:Math.floor(Math.random()*5)}));
+
+// Charge/discharge records
+const chargeRecords=[];
+for(let i=0;i<40;i++){
+  const v=vehicles[Math.floor(Math.random()*30)];
+  const before=Math.floor(Math.random()*60)+5;
+  const after=Math.floor(Math.random()*(100-before-10))+before+10;
+  chargeRecords.push({
+    id:i+1,plate:v.plate,time:`2026-05-${String(Math.floor(Math.random()*23)+1).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+    voltage:(Math.random()*100+300).toFixed(1),current:(Math.random()*50+10).toFixed(1),
+    power:(Math.random()*30+20).toFixed(1),before,after,duration:Math.floor(Math.random()*180)+30
+  });
+}
+const dischargeRecords=[];
+for(let i=0;i<30;i++){
+  const v=vehicles[Math.floor(Math.random()*30)];
+  const before=Math.floor(Math.random()*50)+50;
+  const after=Math.floor(Math.random()*before-10)+10;
+  dischargeRecords.push({
+    id:i+1,plate:v.plate,time:`2026-05-${String(Math.floor(Math.random()*23)+1).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+    voltage:(Math.random()*50+250).toFixed(1),current:(Math.random()*40+5).toFixed(1),
+    power:(Math.random()*20+5).toFixed(1),before,after,duration:Math.floor(Math.random()*120)+10
+  });
+}
+
+// Driving reports
+function genReports(){
+  const arr=[];
+  for(let i=0;i<25;i++){
+    const v=vehicles[Math.floor(Math.random()*30)];
+    const score=Math.floor(Math.random()*45)+55;
+    let riskLevel; if(score<60)riskLevel=0;else if(score<80)riskLevel=1;else if(score<90)riskLevel=2;else riskLevel=3;
+    arr.push({
+      id:i+1,plate:v.plate,time:`2026-05-W${Math.floor(Math.random()*3)+1}`,score,riskLevel,
+      mileage:Math.floor(Math.random()*3000)+500,warnCount:Math.floor(Math.random()*30)+1,
+      vin:v.vin,model:v.model,modelEn:v.modelEn,colorIdx:v.colorIdx,age:v.age,
+      totalDriveTime:Math.floor(Math.random()*80)+20,
+      nightDriveKm:Math.floor(Math.random()*500)+50,nightDriveTime:Math.floor(Math.random()*15)+2,
+      continuousOvertime:(Math.random()*3+0.5).toFixed(1),
+      fatiguePer100km:(Math.random()*5+0.5).toFixed(1),
+      aebPer100km:(Math.random()*8+1).toFixed(1),
+      hardAccel:Math.floor(Math.random()*15)+1,hardDecel:Math.floor(Math.random()*12)+1,hardTurn:Math.floor(Math.random()*8)+1
+    });
+  }
+  return arr;
+}
+const drivingReports=genReports();
+
+// Trip records
+const tripRecords=[];
+function genTrips(){
+  const arr=[];
+  const startPoints=['圣地亚哥中心仓库','瓦尔帕莱索港口','康塞普西翁配送中心','安托法加斯塔矿区','拉塞雷纳服务站','维塔库拉物流园','拉斯孔德斯转运站'];
+  const startPointsEn=['Santiago Central Warehouse','Valparaiso Port','Concepcion Distribution','Antofagasta Mining','La Serena Service','Vitacura Logistics','Las Condes Terminal'];
+  const endPoints=['圣地亚哥中心仓库','瓦尔帕莱索港口','康塞普西翁配送中心','安托法加斯塔矿区','拉塞雷纳服务站','普罗维登西亚配送点','努尼奥阿集散中心'];
+  const endPointsEn=['Santiago Central Warehouse','Valparaiso Port','Concepcion Distribution','Antofagasta Mining','La Serena Service','Providencia Hub','Nunoa Center'];
+  for(let i=0;i<40;i++){
+    const v=vehicles[Math.floor(Math.random()*30)];
+    const day=Math.floor(Math.random()*23)+1;
+    const startH=Math.floor(Math.random()*20)+4;
+    const durationH=Math.random()*5+0.5;
+    const endH=startH+durationH;
+    const startDate=`2026-05-${String(day).padStart(2,'0')} ${String(Math.floor(startH)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`;
+    const endDate=`2026-05-${String(day).padStart(2,'0')} ${String(Math.floor(endH)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`;
+    const spIdx=Math.floor(Math.random()*startPoints.length);
+    const epIdx=Math.floor(Math.random()*endPoints.length);
+    const mileage=Math.floor(Math.random()*300)+20;
+    const durMin=Math.floor(durationH*60);
+    const avgSp=Math.floor(mileage/(durMin/60));
+    const maxSp=avgSp+Math.floor(Math.random()*30)+10;
+    const minSp=Math.max(5,avgSp-Math.floor(Math.random()*20)-10);
+    const warnCount=Math.floor(Math.random()*6);
+    arr.push({id:i+1,plate:v.plate,startTime:startDate,endTime:endDate,
+      startPoint:startPoints[spIdx],startPointEn:startPointsEn[spIdx],
+      endPoint:endPoints[epIdx],endPointEn:endPointsEn[epIdx],
+      mileage,duration:durMin,avgSpeed:avgSp,maxSpeed:maxSp,minSpeed:minSp,
+      warnCount,warnings:Array.from({length:warnCount},()=>({type:riskName(Math.floor(Math.random()*9)),time:`${String(Math.floor(startH+Math.random()*durationH)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`}))
+    });
+  }
+  return arr.sort((a,b)=>b.startTime.localeCompare(a.startTime));
+}
+tripRecords.push(...genTrips());
+
+// Mileage reports
+const mileageReports={daily:[],weekly:[],monthly:[],yearly:[]};
+(function genMileageReports(){
+  // Daily: last 30 days
+  for(let d=1;d<=30;d++){
+    vehicles.slice(0,15).forEach(v=>{
+      mileageReports.daily.push({date:`2026-05-${String(d).padStart(2,'0')}`,plate:v.plate,mileage:Math.floor(Math.random()*400)+50});
+    });
+  }
+  // Weekly: last 4 weeks
+  for(let w=1;w<=4;w++){
+    vehicles.slice(0,15).forEach(v=>{
+      mileageReports.weekly.push({week:`2026-W${w}`,plate:v.plate,mileage:Math.floor(Math.random()*2500)+300});
+    });
+  }
+  // Monthly: Jan-May
+  for(let m=1;m<=5;m++){
+    vehicles.slice(0,15).forEach(v=>{
+      mileageReports.monthly.push({month:`2026-${String(m).padStart(2,'0')}`,plate:v.plate,mileage:Math.floor(Math.random()*10000)+2000});
+    });
+  }
+  // Yearly
+  vehicles.slice(0,15).forEach(v=>{
+    mileageReports.yearly.push({year:'2026',plate:v.plate,mileage:Math.floor(Math.random()*50000)+10000});
+  });
+})();
+
+// Maintenance records
+const maintenanceRecords=[];
+function genMaintenanceRecords(){
+  const arr=[];
+  const repairTypes=['repairTypeAlarm','repairTypeMaintenance','repairTypeAccident'];
+  const descriptions=['车辆VDC模块故障，需更换控制器','定期保养-更换齿轮油和滤芯','右侧车门碰撞损坏，需钣金修复','电池管理系统异常，需检测','制动系统常规检查与维护','ADAS摄像头校准','CDCU通信模块更换','轮胎磨损更换','空调系统维修','悬挂系统检查'];
+  const descriptionsEn=['VDC module fault, replace controller','Scheduled maintenance - gear oil and filter replacement','Right door collision damage, body repair needed','BMS anomaly, inspection required','Brake system routine check','ADAS camera calibration','CDCU communication module replacement','Tire wear replacement','A/C system repair','Suspension system inspection'];
+  const recorders=['张伟','李娜','王强','赵敏','陈刚'];
+  const recordersEn=['Zhang Wei','Li Na','Wang Qiang','Zhao Min','Chen Gang'];
+  for(let i=0;i<20;i++){
+    const v=vehicles[Math.floor(Math.random()*30)];
+    const typeIdx=Math.floor(Math.random()*3);
+    const descIdx=Math.floor(Math.random()*descriptions.length);
+    const startDay=Math.floor(Math.random()*20)+1;
+    const endDay=startDay+Math.floor(Math.random()*5)+1;
+    const recIdx=Math.floor(Math.random()*recorders.length);
+    const statusIdx=Math.random()>0.4?1:0;
+    arr.push({
+      id:i+1,plate:v.plate,repairType:repairTypes[typeIdx],
+      description:descriptions[descIdx],descriptionEn:descriptionsEn[descIdx],
+      repairStartTime:`2026-05-${String(startDay).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+      repairEndTime:statusIdx===1?`2026-05-${String(endDay).padStart(2,'0')} ${String(Math.floor(Math.random()*24)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`:'-',
+      recorder:recorders[recIdx],recorderEn:recordersEn[recIdx],
+      status:statusIdx, // 0=维修中, 1=维修完成
+      sourceType:Math.random()>0.6?'fault':'manual',
+      faultType:Math.floor(Math.random()*4)
+    });
+  }
+  return arr;
+}
+maintenanceRecords.push(...genMaintenanceRecords());
+
+// ===================== STATE =====================
+let currentPage='dashboard';
+var vehiclePage=1,fencePage=1,alertFencePage=1,alertFaultPage=1,alertBatteryPage=1;
+var drivingWarnPage=1,drivingReportPage=1,batteryPage=1,chargePage=1,dischargePage=1;
+var tripPage=1,mileageReportPage=1,maintenancePage=1;
+const pageSize=10;
+var vehicleSearch={plate:'',vin:'',batteryVer:'',age:''};
+var fenceSearch={name:'',plate:''};
+var drivingWarnSearch={plate:'',time:'',riskType:''};
+var batterySearch={plate:''};
+var tripSearch={plate:'',time:''};
+var mileageReportSearch={plate:''};
+var maintenanceSearch={plate:'',type:''};
+var reportMode='week'; // week | month
+var chargeTab='charge'; // charge | discharge
+var mileageDim='daily'; // daily | weekly | monthly | yearly
+var riskChartSelected=riskTypes.map(()=>true); // risk chart filter
+
+// Dashboard stat data
+const dashStats={
+  totalVehicles:vehicles.length,online:Math.floor(vehicles.length*.73),
+  offline:Math.floor(vehicles.length*.27),todayMileage:Math.floor(Math.random()*3000)+800,
+  totalMileage:vehicles.reduce((s,v)=>s+v.totalKm,0),
+  todayDriveWarn:Math.floor(Math.random()*40)+10,todayFenceWarn:Math.floor(Math.random()*15)+3,
+  todayFaultWarn:Math.floor(Math.random()*10)+2,todayLowBattery:Math.floor(Math.random()*8)+1
+};
+
+// Vehicle map positions (Santiago area)
+const mapPositions=[];
+for(let i=0;i<30;i++){
+  mapPositions.push({
+    lat:-33.4489+(Math.random()-.5)*0.15,
+    lng:-70.6693+(Math.random()-.5)*0.15,
+    plate:vehicles[i].plate,soc:vehicles[i].soc,
+    speed:Math.floor(Math.random()*80)+5,
+    totalKm:vehicles[i].totalKm
+  });
+}
+
+// ===================== RENDER =====================
+function refreshAll(){renderSidebar();renderTopbar();renderPage()}
+
+function renderSidebar(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key=el.getAttribute('data-i18n');if(i18n[lang][key])el.textContent=i18n[lang][key];
+  });
+}
+function renderTopbar(){
+  document.querySelector('.tenant').innerHTML='🏢 '+t('tenant');
+  document.querySelector('.lang-btn').textContent=t('switchLang');
+  const btns=document.querySelectorAll('.action-btn');
+  if(btns.length>=2){btns[0].textContent=t('changePwd');btns[1].textContent=t('logout');}
+}
+
+function navigateTo(page){
+  currentPage=page;
+  document.querySelectorAll('.nav-item.active').forEach(el=>el.classList.remove('active'));
+  const target=document.querySelector(`[data-page="${page}"]`);
+  if(target)target.classList.add('active');
+  // Also highlight parent
+  const submenu=target.closest('.submenu');
+  if(submenu){
+    const parent=document.querySelector(`[data-menu="${submenu.dataset.parent}"]`);
+    if(parent&&!parent.classList.contains('active'))parent.classList.add('active');
+  }
+  renderPage();
+}
+
+function toggleMenu(menuName){
+  const submenu=document.querySelector(`.submenu[data-parent="${menuName}"]`);
+  const arrow=document.querySelector(`[data-menu="${menuName}"] .arrow`);
+  if(submenu){
+    submenu.classList.toggle('open');arrow.classList.toggle('open');
+  }
+}
+
+function renderPage(){
+  const area=document.getElementById('content-area');
+  switch(currentPage){
+    case 'dashboard':area.innerHTML=renderDashboard();initDashboardMap();initRiskChart();break;
+    case 'vehicle-list':area.innerHTML=renderVehicleList();break;
+    case 'fence-list':area.innerHTML=renderFenceList();break;
+    case 'alert-fence':area.innerHTML=renderAlertFence();break;
+    case 'alert-fault':area.innerHTML=renderAlertFault();break;
+    case 'alert-battery':area.innerHTML=renderAlertBattery();break;
+    case 'driving-warnings':area.innerHTML=renderDrivingWarnings();break;
+    case 'driving-reports':area.innerHTML=renderDrivingReports();break;
+    case 'battery-monitor':area.innerHTML=renderBatteryMonitor();break;
+    case 'battery-records':area.innerHTML=renderBatteryRecords();break;
+    case 'trip-records':area.innerHTML=renderTripRecords();break;
+    case 'mileage-reports':area.innerHTML=renderMileageReports();break;
+    case 'maintenance-records':area.innerHTML=renderMaintenanceRecords();break;
+  }
+  renderSidebar();
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard(){
+  const s=dashStats;
+  return `
+    <h2 style="margin-bottom:16px;font-size:16px">${t('dashboard')}</h2>
+    <div class="stats-grid">
+      ${statCard(t('totalVehicles'),s.totalVehicles)}
+      ${statCard(t('online'),s.online,'',true)}
+      ${statCard(t('offline'),s.offline)}
+      ${statCard(t('todayMileage'),s.todayMileage.toLocaleString())}
+      ${statCard(t('totalMileage'),s.totalMileage.toLocaleString())}
+      ${statCard(t('todayDriveWarn'),s.todayDriveWarn,'',false,true)}
+      ${statCard(t('todayFenceWarn'),s.todayFenceWarn)}
+      ${statCard(t('todayFaultWarn'),s.todayFaultWarn)}
+      ${statCard(t('todayLowBattery'),s.todayLowBattery,'',false,true)}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+      <div class="section-card">
+        <div class="card-header">${t('drivingRiskChart')}</div>
+        <div class="card-body">
+          <div class="risk-filter">
+            <span class="risk-tag all-btn" onclick="toggleAllRiskFilters()">${lang==='zh'?'全选/取消':'All/None'}</span>
+            ${riskTypes.map((rt,i)=>{
+              const c=['#ef4444','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#84cc16','#3b82f6','#14b8a6'][i];
+              return `<span class="risk-tag ${riskChartSelected[i]?'active':'inactive'}" style="${riskChartSelected[i]?'background:'+c+';border-color:'+c:''}" onclick="toggleRiskFilter(${i})">${lang==='zh'?rt:riskTypesEn[i]}</span>`;
+            }).join('')}
+          </div>
+          <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="card-header">${t('vehicleMap')}</div>
+        <div class="card-body"><div id="dashboard-map"></div></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="card-header">${t('todayWarnRank')}</div>
+      <div class="card-body">${renderWarnRankTable()}</div>
+    </div>`;
+}
+
+function statCard(label,value,unit,isOnline,isAlert){
+  let colorStyle='';
+  if(isOnline)colorStyle='color:#059669';
+  if(isAlert)colorStyle='color:#dc2626';
+  return `<div class="stat-card"><span class="stat-label">${label}</span><span class="stat-value" style="${colorStyle}">${value}</span>${unit?`<span class="stat-unit">${unit}</span>`:''}</div>`;
+}
+
+function renderWarnRankTable(){
+  const ranked=[...vehicles].map(v=>({plate:v.plate,count:Math.floor(Math.random()*25)})).sort((a,b)=>b.count-a.count).slice(0,10);
+  let rows=ranked.map((r,i)=>{
+    let rc='';if(i===0)rc='rank-1';else if(i===1)rc='rank-2';else if(i===2)rc='rank-3';
+    return `<tr><td><span class="rank-badge ${rc}">${i+1}</span></td><td>${r.plate}</td><td>${r.count}</td></tr>`;
+  }).join('');
+  return `<table><thead><tr><th style="width:60px">#</th><th>${t('plateNo')}</th><th>${t('warnCount')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+let riskChartInstance=null;
+function initRiskChart(){
+  const ctx=document.getElementById('riskChart');if(!ctx)return;
+  if(typeof Chart==='undefined'){ctx.parentElement.innerHTML='<div class="empty-state">'+t('chartUnavailable')+'</div>';return;}
+  if(riskChartInstance)riskChartInstance.destroy();
+  const hours=Array.from({length:24},(_,i)=>`${i}:00`);
+  const colors=['#ef4444','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#84cc16','#3b82f6','#14b8a6'];
+  const datasets=riskTypes.map((rt,i)=>{
+    if(!riskChartSelected[i])return null;
+    return {label:lang==='zh'?rt:riskTypesEn[i],data:Array.from({length:24},()=>Math.floor(Math.random()*8)),borderColor:colors[i],backgroundColor:colors[i]+'20',tension:.3,fill:false,pointRadius:2};
+  }).filter(Boolean);
+  riskChartInstance=new Chart(ctx,{type:'line',data:{labels:hours,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:10},padding:8}}},scales:{y:{beginAtZero:true,title:{display:true,text:lang==='zh'?'风险次数':'Risk Count',font:{size:10}}},x:{title:{display:true,text:lang==='zh'?'小时':'Hour',font:{size:10}}}}}});
+}
+
+function toggleRiskFilter(i){
+  riskChartSelected[i]=!riskChartSelected[i];
+  initRiskChart();
+  // Re-render filter tags without full page re-render
+  const container=document.querySelector('.risk-filter');
+  if(container){
+    const tags=container.querySelectorAll('.risk-tag:not(.all-btn)');
+    const c=['#ef4444','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#84cc16','#3b82f6','#14b8a6'];
+    tags.forEach((el,idx)=>{
+      if(idx<riskChartSelected.length){
+        const sel=riskChartSelected[idx];
+        el.className='risk-tag'+(sel?' active':' inactive');
+        el.style.cssText=sel?'background:'+c[idx]+';border-color:'+c[idx]:'';
+      }
+    });
+  }
+}
+
+function toggleAllRiskFilters(){
+  const anyOn=riskChartSelected.some(v=>v);
+  riskChartSelected=riskChartSelected.map(()=>!anyOn);
+  initRiskChart();
+  const container=document.querySelector('.risk-filter');
+  if(container){
+    const tags=container.querySelectorAll('.risk-tag:not(.all-btn)');
+    const c=['#ef4444','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#84cc16','#3b82f6','#14b8a6'];
+    const on=!anyOn;
+    tags.forEach((el,idx)=>{
+      el.className='risk-tag'+(on?' active':' inactive');
+      el.style.cssText=on?'background:'+c[idx]+';border-color:'+c[idx]:'';
+    });
+  }
+}
+
+let dashMap=null;
+function initDashboardMap(){
+  const el=document.getElementById('dashboard-map');if(!el)return;
+  if(typeof L==='undefined'){el.innerHTML='<div class="empty-state">'+t('mapUnavailable')+'</div>';return;}
+  if(dashMap){dashMap.remove();dashMap=null;}
+  dashMap=L.map('dashboard-map').setView([-33.4489,-70.6693],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(dashMap);
+  const truckIcon=L.divIcon({html:'<div style="background:#1e3a5f;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">🚛</div>',iconSize:[24,24],iconAnchor:[12,12]});
+  mapPositions.forEach(p=>{
+    L.marker([p.lat,p.lng],{icon:truckIcon}).addTo(dashMap).bindPopup(`<div class="vehicle-popup"><strong>${p.plate}</strong><br>${lang==='zh'?'电量':'SOC'}: ${p.soc}%<br>${lang==='zh'?'速度':'Speed'}: ${p.speed} km/h<br>${lang==='zh'?'里程':'Mileage'}: ${p.totalKm.toLocaleString()} km</div>`);
+  });
+}
+
+// ===================== HELPERS =====================
+function paginate(data,page){
+  const start=(page-1)*pageSize;
+  return {items:data.slice(start,start+pageSize),total:data.length,totalPages:Math.ceil(data.length/pageSize)};
+}
+function renderPager(page,totalPages,onClick){
+  if(totalPages<=1)return '';
+  let html='<div class="pagination">';
+  html+=`<button onclick="${onClick}(${page-1})" ${page===1?'disabled':''}>«</button>`;
+  for(let i=1;i<=totalPages;i++){
+    html+=`<button onclick="${onClick}(${i})" class="${i===page?'active':''}">${i}</button>`;
+  }
+  html+=`<button onclick="${onClick}(${page+1})" ${page===totalPages?'disabled':''}>»</button>`;
+  html+=`<span class="page-info">${t('page')}${page}${t('pageOf')}${totalPages}${t('pageUnit')}</span></div>`;
+  return html;
+}
+function col(v,i){return lang==='zh'?v:v+'En';}
+
+// ===================== VEHICLE LIST =====================
+function filterVehicles(){
+  return vehicles.filter(v=>{
+    if(vehicleSearch.plate&&!v.plate.toLowerCase().includes(vehicleSearch.plate.toLowerCase()))return false;
+    if(vehicleSearch.vin&&!v.vin.toLowerCase().includes(vehicleSearch.vin.toLowerCase()))return false;
+    if(vehicleSearch.batteryVer&&!v.batteryVer.includes(vehicleSearch.batteryVer))return false;
+    if(vehicleSearch.age&&v.age!==parseInt(vehicleSearch.age))return false;
+    return true;
+  });
+}
+function renderVehicleList(){
+  const filtered=filterVehicles();
+  const p=paginate(filtered,vehiclePage);
+  const rows=p.items.map(v=>`<tr>
+    <td>${v.id}</td><td>${v.plate}</td><td>${v.vin}</td><td>${lang==='zh'?v.model:v.modelEn}</td>
+    <td>${lang==='zh'?colors[v.colorIdx]:colorsEn[v.colorIdx]}</td><td>${lang==='zh'?v.batteryVer:v.batteryVerEn}</td>
+    <td>${v.purchaseDate}</td><td>${v.age}${lang==='zh'?'年':'yr'}</td><td>${v.totalKm.toLocaleString()}</td>
+    <td>${v.soc}%</td>
+    <td><button class="btn btn-outline btn-sm" onclick="viewVehicle(${v.id})">${t('view')}</button>
+    <button class="btn btn-outline btn-sm" onclick="editVehicle(${v.id})" style="margin-left:4px">${t('edit')}</button>
+    <button class="btn btn-outline btn-sm" onclick="deleteVehicle(${v.id})" style="margin-left:4px;color:var(--danger);border-color:var(--danger)">${t('delete')}</button></td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('vehicleList')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="createVehicle()">+ ${t('create')}</button>
+      <button class="btn btn-outline" onclick="batchImportVehicle()">📥 ${t('batchImport')}</button>
+    </div>
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="vehicleSearch.plate=this.value;vehiclePage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+      <div class="form-group"><label>${t('vin')}</label><input oninput="vehicleSearch.vin=this.value;vehiclePage=1;renderPage()" placeholder="${t('vin')}"></div>
+      <div class="form-group"><label>${t('batteryVer')}</label><select onchange="vehicleSearch.batteryVer=this.value;vehiclePage=1;renderPage()"><option value="">--</option><option value="420">420km版</option></select></div>
+      <div class="form-group"><label>${t('vehicleAge')}</label><input type="number" oninput="vehicleSearch.age=this.value;vehiclePage=1;renderPage()" placeholder="${t('vehicleAge')}"></div>
+    </div>
+    <table><thead><tr><th>#</th><th>${t('plateNo')}</th><th>${t('vin')}</th><th>${t('model')}</th><th>${t('color')}</th><th>${t('batteryVer')}</th><th>${t('purchaseDate')}</th><th>${t('vehicleAge')}</th><th>${t('totalKm')}</th><th>${t('soc')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||'<tr><td colspan="11" class="empty-state">'+t('no')+'</td></tr>'}</tbody></table>
+    ${renderPager(vehiclePage,p.totalPages,'goVehiclePage')}
+  </div></div>`;
+}
+function goVehiclePage(p){vehiclePage=p;renderPage()}
+function viewVehicle(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  showModal(t('vehicleInfo'),`<div class="detail-grid">
+    <div class="detail-item"><div class="dl">${t('plateNo')}</div><div class="dv">${v.plate}</div></div>
+    <div class="detail-item"><div class="dl">${t('vin')}</div><div class="dv">${v.vin}</div></div>
+    <div class="detail-item"><div class="dl">${t('model')}</div><div class="dv">${lang==='zh'?v.model:v.modelEn}</div></div>
+    <div class="detail-item"><div class="dl">${t('color')}</div><div class="dv">${lang==='zh'?colors[v.colorIdx]:colorsEn[v.colorIdx]}</div></div>
+    <div class="detail-item"><div class="dl">${t('batteryVer')}</div><div class="dv">${lang==='zh'?v.batteryVer:v.batteryVerEn}</div></div>
+    <div class="detail-item"><div class="dl">${t('purchaseDate')}</div><div class="dv">${v.purchaseDate}</div></div>
+    <div class="detail-item"><div class="dl">${t('vehicleAge')}</div><div class="dv">${v.age}${lang==='zh'?'年':' yr'}</div></div>
+    <div class="detail-item"><div class="dl">${t('totalKm')}</div><div class="dv">${v.totalKm.toLocaleString()}</div></div>
+    <div class="detail-item"><div class="dl">${t('soc')}</div><div class="dv">${v.soc}%</div></div>
+  </div>`);
+}
+function createVehicle(){
+  const cColors=lang==='zh'?colors:colorsEn;
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="saveNewVehicle()">${t('save')}</button>`;
+  showModal(t('create')+' - '+t('vehicleInfo'),`
+    <div class="form-grid">
+      <div class="form-group"><label>${t('plateNo')}</label><input id="vform-plate" placeholder="${t('platePrefix')}-XXXX"></div>
+      <div class="form-group"><label>${t('vin')}</label><input id="vform-vin" placeholder="WDXXXXXXXXXX"></div>
+      <div class="form-group"><label>${t('model')}</label><select id="vform-model"><option value="苇渡E700">苇渡E700</option><option value="苇渡E900">苇渡E900</option></select></div>
+      <div class="form-group"><label>${t('color')}</label><select id="vform-color">${colors.map((c,i)=>`<option value="${i}">${cColors[i]}</option>`).join('')}</select></div>
+      <div class="form-group"><label>${t('batteryVer')}</label><select id="vform-battery"><option value="420km版">420km版</option><option value="520km版">520km版</option></select></div>
+      <div class="form-group"><label>${t('purchaseDate')}</label><input type="date" id="vform-date"></div>
+    </div>
+  `,'',footer);
+}
+function saveNewVehicle(){
+  const plate=document.getElementById('vform-plate').value.trim();
+  if(!plate){alert(lang==='zh'?'请输入车牌号':'Please enter plate number');return;}
+  const vin=document.getElementById('vform-vin').value.trim();
+  const model=document.getElementById('vform-model').value;
+  const colorIdx=parseInt(document.getElementById('vform-color').value);
+  const batteryVer=document.getElementById('vform-battery').value;
+  const purchaseDate=document.getElementById('vform-date').value;
+  const newId=vehicles.length>0?Math.max(...vehicles.map(v=>v.id))+1:1;
+  vehicles.push({
+    id:newId,plate,vin:vin||'WD'+Math.random().toString(36).substring(2,12).toUpperCase(),
+    model:model,modelEn:model==='苇渡E700'?'Weidu E700':'Weidu E900',
+    colorIdx:colorIdx,batteryVer:batteryVer,batteryVerEn:batteryVer,
+    purchaseDate:purchaseDate||'2026-05-24',age:0,totalKm:0,soc:100,
+    batteryHealth:100,batteryTemp:'25.0',range:420,charges:0
+  });
+  closeModal();alert(t('createSuccess'));renderPage();
+}
+function editVehicle(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  const cColors=lang==='zh'?colors:colorsEn;
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="saveEditVehicle(${id})">${t('save')}</button>`;
+  showModal(`${t('edit')} - ${t('vehicleInfo')}`,`
+    <div class="form-grid">
+      <div class="form-group"><label>${t('plateNo')}</label><input id="vef-plate" value="${v.plate}"></div>
+      <div class="form-group"><label>${t('vin')}</label><input id="vef-vin" value="${v.vin}"></div>
+      <div class="form-group"><label>${t('model')}</label><select id="vef-model"><option value="苇渡E700" ${v.model==='苇渡E700'?'selected':''}>苇渡E700</option><option value="苇渡E900" ${v.model==='苇渡E900'?'selected':''}>苇渡E900</option></select></div>
+      <div class="form-group"><label>${t('color')}</label><select id="vef-color">${colors.map((c,i)=>`<option value="${i}" ${v.colorIdx===i?'selected':''}>${cColors[i]}</option>`).join('')}</select></div>
+      <div class="form-group"><label>${t('batteryVer')}</label><select id="vef-battery"><option value="420km版" ${v.batteryVer==='420km版'?'selected':''}>420km版</option><option value="520km版" ${v.batteryVer==='520km版'?'selected':''}>520km版</option></select></div>
+      <div class="form-group"><label>${t('purchaseDate')}</label><input type="date" id="vef-date" value="${v.purchaseDate}"></div>
+    </div>
+  `,'',footer);
+}
+function saveEditVehicle(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  const plate=document.getElementById('vef-plate').value.trim();
+  if(!plate){alert(lang==='zh'?'请输入车牌号':'Please enter plate number');return;}
+  v.plate=plate;
+  v.vin=document.getElementById('vef-vin').value.trim()||v.vin;
+  const model=document.getElementById('vef-model').value;
+  v.model=model;v.modelEn=model==='苇渡E700'?'Weidu E700':'Weidu E900';
+  v.colorIdx=parseInt(document.getElementById('vef-color').value);
+  const bv=document.getElementById('vef-battery').value;
+  v.batteryVer=bv;v.batteryVerEn=bv;
+  v.purchaseDate=document.getElementById('vef-date').value||v.purchaseDate;
+  closeModal();alert(t('editSuccess'));renderPage();
+}
+function batchImportVehicle(){
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="doBatchImport()">${t('batchImport')}</button>`;
+  showModal(t('batchImport'),`
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">${lang==='zh'?'每行一条数据，格式：车牌号,VIN,车型,颜色,电池版本,购车日期':'One record per line: Plate,VIN,Model,Color,Battery,Date'}</p>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:8px">${lang==='zh'?'示例: BB-CP34,WDABC123456,苇渡E700,白色,420km版,2026-01-15':'Example: BB-CP34,WDABC123456,Weidu E700,White,420km Range,2026-01-15'}</p>
+    <textarea id="import-data" rows="8" style="width:100%;border:1px solid var(--border);border-radius:var(--radius);padding:10px;font-size:13px;font-family:monospace" placeholder="BB-CP34,WDABC123456,苇渡E700,白色,420km版,2026-01-15"></textarea>
+    <p id="import-result" style="margin-top:8px;font-size:13px"></p>
+  `,'',footer);
+}
+function doBatchImport(){
+  const raw=document.getElementById('import-data').value.trim();
+  if(!raw){alert(lang==='zh'?'请输入数据':'Please enter data');return;}
+  const lines=raw.split('\n').filter(l=>l.trim());
+  let count=0;
+  const colorMap={};colors.forEach((c,i)=>{colorMap[c]=i;if(colorsEn[i])colorMap[colorsEn[i]]=i});
+  lines.forEach(line=>{
+    const parts=line.split(',').map(p=>p.trim());
+    if(parts.length<2)return;
+    const plate=parts[0];const vin=parts[1]||'WD'+Math.random().toString(36).substring(2,12).toUpperCase();
+    const model=parts[2]||'苇渡E700';const colorStr=parts[3]||'白色';
+    const colorIdx=colorMap[colorStr]!==undefined?colorMap[colorStr]:0;
+    const batteryVer=parts[4]||'420km版';const date=parts[5]||'2026-05-24';
+    const newId=vehicles.length>0?Math.max(...vehicles.map(v=>v.id))+1:1;
+    vehicles.push({id:newId,plate,vin,model:model,modelEn:model==='苇渡E900'?'Weidu E900':'Weidu E700',colorIdx,batteryVer,batteryVerEn:batteryVer,purchaseDate:date,age:0,totalKm:0,soc:100,batteryHealth:100,batteryTemp:'25.0',range:420,charges:0});
+    count++;
+  });
+  closeModal();alert(lang==='zh'?`成功导入 ${count} 条车辆记录`:`Successfully imported ${count} vehicles`);renderPage();
+}
+function deleteVehicle(id){
+  if(!confirm(t('confirmDelete')))return;
+  const idx=vehicles.findIndex(v=>v.id===id);
+  if(idx>=0){vehicles.splice(idx,1);alert(t('deleteSuccess'));renderPage();}
+}
+
+// ===================== FENCE LIST =====================
+function filterFences(){
+  return fences.filter(f=>{
+    if(fenceSearch.name&&!f.name.includes(fenceSearch.name)&&!f.nameEn.toLowerCase().includes(fenceSearch.name.toLowerCase()))return false;
+    if(fenceSearch.plate&&!f.vehicles.includes(fenceSearch.plate))return false;
+    return true;
+  });
+}
+function renderFenceList(){
+  const filtered=filterFences();
+  const p=paginate(filtered,fencePage);
+  const rows=p.items.map(f=>`<tr>
+    <td>${f.id}</td><td>${lang==='zh'?f.name:f.nameEn}</td>
+    <td><span class="badge ${f.type==='inFence'?'badge-info':'badge-warning'}">${t(f.type)}</span></td>
+    <td>${f.vehicles}</td>
+    <td><span class="badge ${f.status==='enabled'?'badge-success':'badge-danger'}">${t(f.status)}</span></td>
+    <td>${f.createTime}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editFence(${f.id})">${t('edit')}</button>
+    <button class="btn btn-outline btn-sm" onclick="deleteFence(${f.id})" style="margin-left:4px">${t('delete')}</button></td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('fenceList')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="action-bar"><button class="btn btn-primary" onclick="createFence()">+ ${t('create')}</button></div>
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('fenceName')}</label><input oninput="fenceSearch.name=this.value;fencePage=1;renderPage()" placeholder="${t('fenceName')}"></div>
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="fenceSearch.plate=this.value;fencePage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+    </div>
+    <table><thead><tr><th>#</th><th>${t('fenceName')}</th><th>${t('fenceType')}</th><th>${t('usedVehicles')}</th><th>${t('status')}</th><th>${t('createTime')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="empty-state">-</td></tr>'}</tbody></table>
+    ${renderPager(fencePage,p.totalPages,'goFencePage')}
+  </div></div>`;
+}
+function goFencePage(p){fencePage=p;renderPage()}
+function createFence(){
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="saveNewFence()">${t('save')}</button>`;
+  showModal(t('create')+' - '+t('fenceName'),`
+    <div class="form-grid">
+      <div class="form-group"><label>${t('fenceName')}</label><input id="ff-name" placeholder="${lang==='zh'?'输入围栏名称':'Enter fence name'}"></div>
+      <div class="form-group"><label>${t('fenceType')}</label><select id="ff-type"><option value="inFence">${t('inFence')}</option><option value="outFence">${t('outFence')}</option></select></div>
+      <div class="form-group"><label>${t('usedVehicles')}</label><input id="ff-vehicles" placeholder="${lang==='zh'?'如: BB-CP34、BB-XT21':'e.g. BB-CP34, BB-XT21'}"></div>
+      <div class="form-group"><label>${t('status')}</label><select id="ff-status"><option value="enabled">${t('enabled')}</option><option value="disabled">${t('disabled')}</option></select></div>
+    </div>
+  `,'',footer);
+}
+function saveNewFence(){
+  const name=document.getElementById('ff-name').value.trim();
+  if(!name){alert(lang==='zh'?'请输入围栏名称':'Please enter fence name');return;}
+  const newId=fences.length>0?Math.max(...fences.map(f=>f.id))+1:1;
+  const now=new Date();
+  fences.push({
+    id:newId,name:name,nameEn:name,
+    type:document.getElementById('ff-type').value,
+    vehicles:document.getElementById('ff-vehicles').value.trim()||'-',
+    status:document.getElementById('ff-status').value,
+    createTime:`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+  });
+  closeModal();alert(t('createSuccess'));renderPage();
+}
+function editFence(id){
+  const f=fences.find(x=>x.id===id);if(!f)return;
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="saveEditFence(${id})">${t('save')}</button>`;
+  showModal(`${t('edit')} - ${t('fenceName')}`,`
+    <div class="form-grid">
+      <div class="form-group"><label>${t('fenceName')}</label><input id="fef-name" value="${lang==='zh'?f.name:f.nameEn}"></div>
+      <div class="form-group"><label>${t('fenceType')}</label><select id="fef-type"><option value="inFence" ${f.type==='inFence'?'selected':''}>${t('inFence')}</option><option value="outFence" ${f.type==='outFence'?'selected':''}>${t('outFence')}</option></select></div>
+      <div class="form-group"><label>${t('usedVehicles')}</label><input id="fef-vehicles" value="${f.vehicles}"></div>
+      <div class="form-group"><label>${t('status')}</label><select id="fef-status"><option value="enabled" ${f.status==='enabled'?'selected':''}>${t('enabled')}</option><option value="disabled" ${f.status==='disabled'?'selected':''}>${t('disabled')}</option></select></div>
+    </div>
+  `,'',footer);
+}
+function saveEditFence(id){
+  const f=fences.find(x=>x.id===id);if(!f)return;
+  const name=document.getElementById('fef-name').value.trim();
+  if(!name){alert(lang==='zh'?'请输入围栏名称':'Please enter fence name');return;}
+  f.name=name;f.nameEn=name;
+  f.type=document.getElementById('fef-type').value;
+  f.vehicles=document.getElementById('fef-vehicles').value.trim()||f.vehicles;
+  f.status=document.getElementById('fef-status').value;
+  closeModal();alert(t('editSuccess'));renderPage();
+}
+function deleteFence(id){if(confirm(t('confirmDelete'))){const idx=fences.findIndex(f=>f.id===id);if(idx>=0){fences.splice(idx,1);alert(t('deleteSuccess'));renderPage();}}}
+
+// ===================== ALERT PAGES =====================
+function renderAlertFence(){
+  const p=paginate(fenceAlarms,alertFencePage);
+  const rows=p.items.map(a=>`<tr>
+    <td>${a.id}</td><td>${a.plate}</td><td>${a.time}</td>
+    <td><span class="badge ${a.fenceType==='outFence'?'badge-warning':'badge-info'}">${t(a.fenceType)}</span></td>
+  </tr>`).join('');
+  return alertPageTemplate(t('alertFence'),rows,alertFencePage,p.totalPages,'goAlertFencePage');
+}
+function goAlertFencePage(p){alertFencePage=p;renderPage()}
+
+function renderAlertFault(){
+  const p=paginate(faultAlarms,alertFaultPage);
+  const rows=p.items.map(a=>{
+    const ft=a.faultType!==undefined?a.faultType:Math.floor(Math.random()*4);
+    return `<tr${a.repaired?'':' class="alert-row"'}><td>${a.id}</td><td>${a.plate}</td><td>${a.time}</td>
+    <td>${lang==='zh'?faultTypes[ft]:faultTypesEn[ft]}</td>
+    <td>${a.repaired?`<span class="badge badge-success">${lang==='zh'?'已报修':'Repaired'}</span>`:`<button class="btn btn-danger btn-sm" onclick="repairFault(${a.id})">${t('repair')}</button>`}</td></tr>`;
+  }).join('');
+  return alertPageTemplate(t('alertFault'),rows,alertFaultPage,p.totalPages,'goAlertFaultPage');
+}
+function goAlertFaultPage(p){alertFaultPage=p;renderPage()}
+function repairFault(id){
+  const a=faultAlarms.find(x=>x.id===id);if(!a)return;
+  a.repaired=true;
+  const newId=maintenanceRecords.length>0?Math.max(...maintenanceRecords.map(m=>m.id))+1:1;
+  const ft=a.faultType!==undefined?a.faultType:Math.floor(Math.random()*4);
+  const desc=(lang==='zh'?faultTypes[ft]:faultTypesEn[ft])+' - '+(lang==='zh'?'自动生成维修工单':'Auto-generated repair order');
+  maintenanceRecords.unshift({
+    id:newId,plate:a.plate,repairType:'repairTypeAlarm',
+    description:desc,descriptionEn:desc,
+    repairStartTime:a.time,repairEndTime:'-',
+    recorder:lang==='zh'?'系统自动':'System',recorderEn:'System',
+    status:0,sourceType:'fault',faultType:ft
+  });
+  alert(t('repairSuccess'));renderPage();
+}
+
+function renderAlertBattery(){
+  const p=paginate(batteryAlarms,alertBatteryPage);
+  const rows=p.items.map(a=>{
+    const bt=a.batType!==undefined?a.batType:Math.floor(Math.random()*5);
+    return `<tr${a.repaired?'':' class="alert-row"'}><td>${a.id}</td><td>${a.plate}</td><td>${a.time}</td>
+    <td>${lang==='zh'?batteryAlarmTypes[bt]:batteryAlarmTypesEn[bt]}</td>
+    <td>${a.repaired?`<span class="badge badge-success">${lang==='zh'?'已报修':'Repaired'}</span>`:`<button class="btn btn-danger btn-sm" onclick="repairBattery(${a.id})">${t('repair')}</button>`}</td></tr>`;
+  }).join('');
+  return alertPageTemplate(t('alertBattery'),rows,alertBatteryPage,p.totalPages,'goAlertBatteryPage');
+}
+function goAlertBatteryPage(p){alertBatteryPage=p;renderPage()}
+function repairBattery(id){
+  const a=batteryAlarms.find(x=>x.id===id);if(!a)return;
+  a.repaired=true;
+  const newId=maintenanceRecords.length>0?Math.max(...maintenanceRecords.map(m=>m.id))+1:1;
+  const bt=a.batType!==undefined?a.batType:Math.floor(Math.random()*5);
+  const desc=(lang==='zh'?batteryAlarmTypes[bt]:batteryAlarmTypesEn[bt])+' - '+(lang==='zh'?'自动生成维修工单':'Auto-generated repair order');
+  maintenanceRecords.unshift({
+    id:newId,plate:a.plate,repairType:'repairTypeAlarm',
+    description:desc,descriptionEn:desc,
+    repairStartTime:a.time,repairEndTime:'-',
+    recorder:lang==='zh'?'系统自动':'System',recorderEn:'System',
+    status:0,sourceType:'battery',faultType:bt
+  });
+  alert(t('repairSuccess'));renderPage();
+}
+
+function alertPageTemplate(title,rows,page,totalPages,goFn){
+  return `<h2 style="margin-bottom:16px;font-size:16px">${title}</h2>
+  <div class="section-card"><div class="card-body">
+    <table><thead><tr><th>#</th><th>${t('plateNo')}</th><th>${t('alarmTime')}</th><th>${t('riskType')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty-state">-</td></tr>'}</tbody></table>
+    ${renderPager(page,totalPages,goFn)}
+  </div></div>`;
+}
+
+// ===================== DRIVING WARNINGS =====================
+function filterDrivingWarnings(){
+  return drivingWarnings.filter(w=>{
+    if(drivingWarnSearch.plate&&!w.plate.toLowerCase().includes(drivingWarnSearch.plate.toLowerCase()))return false;
+    if(drivingWarnSearch.time&&!w.time.includes(drivingWarnSearch.time))return false;
+    if(drivingWarnSearch.riskType&&riskName(w.riskTypeIdx)!==drivingWarnSearch.riskType)return false;
+    return true;
+  });
+}
+function renderDrivingWarnings(){
+  const filtered=filterDrivingWarnings();
+  const p=paginate(filtered,drivingWarnPage);
+  const rows=p.items.map(w=>`<tr><td>${w.id}</td><td>${w.plate}</td><td>${riskName(w.riskTypeIdx)}</td><td>${w.time}</td><td>${lang==='zh'?w.location:w.locationEn}</td><td>${w.speed}</td></tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('drivingWarnings')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="drivingWarnSearch.plate=this.value;drivingWarnPage=1;renderPage()"></div>
+      <div class="form-group"><label>${t('alarmTime')}</label><input type="date" oninput="drivingWarnSearch.time=this.value;drivingWarnPage=1;renderPage()"></div>
+      <div class="form-group"><label>${t('riskType')}</label><select onchange="drivingWarnSearch.riskType=this.value;drivingWarnPage=1;renderPage()"><option value="">--</option>${riskTypes.map((r,i)=>`<option value="${r}">${lang==='zh'?r:riskTypesEn[i]}</option>`).join('')}</select></div>
+    </div>
+    <table><thead><tr><th>${t('no')}</th><th>${t('plateNo')}</th><th>${t('riskType')}</th><th>${t('alarmTime')}</th><th>${t('location')}</th><th>${t('speed')}</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty-state">-</td></tr>'}</tbody></table>
+    ${renderPager(drivingWarnPage,p.totalPages,'goDrivingWarnPage')}
+  </div></div>`;
+}
+function goDrivingWarnPage(p){drivingWarnPage=p;renderPage()}
+
+// ===================== DRIVING REPORTS =====================
+function renderDrivingReports(){
+  const filtered=drivingReports;
+  const p=paginate(filtered,drivingReportPage);
+  const riskLabels=[t('riskL1'),t('riskL2'),t('riskL3'),t('riskNone')];
+  const riskBadges=['badge-danger','badge-warning','badge-info','badge-success'];
+  const rows=p.items.map(r=>`<tr>
+    <td>${r.id}</td><td>${r.time}</td><td>${r.plate}</td>
+    <td><span class="badge ${riskBadges[r.riskLevel]}">${riskLabels[r.riskLevel]}</span></td>
+    <td>${r.mileage.toLocaleString()}</td><td>${r.warnCount}</td><td>${r.score}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="viewReportDetail(${r.id})">${t('detail')}</button></td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('drivingReports')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="action-bar">
+      <button class="btn ${reportMode==='week'?'btn-primary':'btn-outline'} btn-sm" onclick="reportMode='week';drivingReportPage=1;renderPage()">${t('week')}</button>
+      <button class="btn ${reportMode==='month'?'btn-primary':'btn-outline'} btn-sm" onclick="reportMode='month';drivingReportPage=1;renderPage()">${t('month')}</button>
+    </div>
+    <table><thead><tr><th>${t('no')}</th><th>${t('reportPeriod')}</th><th>${t('plateNo')}</th><th>${t('riskLevel')}</th><th>${t('totalKm')}</th><th>${t('warnCount')}</th><th>${t('driveScore')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${renderPager(drivingReportPage,p.totalPages,'goDrivingReportPage')}
+  </div></div>`;
+}
+function goDrivingReportPage(p){drivingReportPage=p;renderPage()}
+
+function viewReportDetail(id){
+  const r=drivingReports.find(x=>x.id===id);if(!r)return;
+  const days=reportMode==='week'?7:30;
+  const mileData=Array.from({length:days},()=>Math.floor(Math.random()*200)+50);
+  const riskDaily=Array.from({length:days},()=>Math.floor(Math.random()*8));
+  showModal(t('reportDetail'),`
+    <div class="detail-grid">
+      <div class="detail-item"><div class="dl">${t('reportPeriod')}</div><div class="dv">${r.time}</div></div>
+      <div class="detail-item"><div class="dl">${t('vin')}</div><div class="dv">${r.vin}</div></div>
+      <div class="detail-item"><div class="dl">${t('model')}</div><div class="dv">${lang==='zh'?r.model:r.modelEn}</div></div>
+      <div class="detail-item"><div class="dl">${t('plateNo')}</div><div class="dv">${r.plate}</div></div>
+      <div class="detail-item"><div class="dl">${t('color')}</div><div class="dv">${lang==='zh'?colors[r.colorIdx]:colorsEn[r.colorIdx]}</div></div>
+      <div class="detail-item"><div class="dl">${t('vehicleAge')}</div><div class="dv">${r.age}${lang==='zh'?'年':' yr'}</div></div>
+    </div>
+    <h4 style="margin:16px 0 10px;font-size:14px">${t('overview')}</h4>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="dl">${t('totalKm')}</div><div class="dv">${r.mileage.toLocaleString()}</div></div>
+      <div class="detail-item"><div class="dl">${t('totalDriveTime')}</div><div class="dv">${r.totalDriveTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('nightDriveKm')}</div><div class="dv">${r.nightDriveKm.toLocaleString()}</div></div>
+      <div class="detail-item"><div class="dl">${t('nightDriveTime')}</div><div class="dv">${r.nightDriveTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('continuousOvertime')}</div><div class="dv">${r.continuousOvertime}</div></div>
+      <div class="detail-item"><div class="dl">${t('fatiguePer100km')}</div><div class="dv">${r.fatiguePer100km}</div></div>
+      <div class="detail-item"><div class="dl">${t('aebPer100km')}</div><div class="dv">${r.aebPer100km}</div></div>
+      <div class="detail-item"><div class="dl">${t('hardAccel')}</div><div class="dv">${r.hardAccel}</div></div>
+      <div class="detail-item"><div class="dl">${t('hardDecel')}</div><div class="dv">${r.hardDecel}</div></div>
+      <div class="detail-item"><div class="dl">${t('hardTurn')}</div><div class="dv">${r.hardTurn}</div></div>
+    </div>
+    <div class="chart-row" style="margin-top:16px">
+      <div class="chart-half"><h4>${t('mileageTrend')}</h4><div style="height:200px"><canvas id="chart-mileage"></canvas></div></div>
+      <div class="chart-half"><h4>${t('driveTimeDist')}</h4><div style="height:200px"><canvas id="chart-timedist"></canvas></div></div>
+      <div class="chart-half"><h4>${t('areaDist')}</h4><div style="height:200px"><canvas id="chart-area"></canvas></div></div>
+      <div class="chart-half"><h4>${t('riskEventTrend')}</h4><div style="height:200px"><canvas id="chart-risktrend"></canvas></div></div>
+    </div>
+    <h4 style="margin:16px 0 10px;font-size:14px">${t('suggestions')}</h4>
+    <div class="suggestion-box">${t('suggestionsText')}</div>
+  `,'modal-lg');
+  setTimeout(()=>{
+    initReportCharts(days,mileData,riskDaily);
+  },200);
+}
+
+function initReportCharts(days,mileData,riskDaily){
+  if(typeof Chart==='undefined')return;
+  const labels=Array.from({length:days},(_,i)=>`${lang==='zh'?'第':'D'}${i+1}${lang==='zh'?'天':''}`);
+  quickChart('chart-mileage','line',labels,mileData,'#2563eb',t('totalKm'));
+  quickChart('chart-timedist','doughnut',[t('day'),t('night')],[65,35],['#f59e0b','#1e3a5f']);
+  const cities=['圣地亚哥','瓦尔帕莱索','康塞普西翁','安托法加斯塔','拉塞雷纳'];
+  const citiesEn=['Santiago','Valparaiso','Concepcion','Antofagasta','La Serena'];
+  const cityLabels=lang==='zh'?cities:citiesEn;
+  quickChart('chart-area','bar',cityLabels,[45,20,15,12,8],'#059669');
+  quickChart('chart-risktrend','line',labels,riskDaily,'#dc2626',lang==='zh'?'风险次数':'Risk Events');
+}
+
+function quickChart(canvasId,type,labels,data,color,ylabel){
+  if(typeof Chart==='undefined')return;
+  const ctx=document.getElementById(canvasId);if(!ctx)return;
+  const isDoughnut=type==='doughnut';
+  new Chart(ctx,{type,data:{labels,datasets:[{label:ylabel||'',data,backgroundColor:isDoughnut?color:color+'30',borderColor:isDoughnut?undefined:color,borderWidth:isDoughnut?0:2,tension:.3,fill:!isDoughnut}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:isDoughnut?{position:'bottom'}:{display:false}},scales:isDoughnut?{}:{y:{beginAtZero:true}}}});
+}
+
+// ===================== BATTERY MONITOR =====================
+function renderBatteryMonitor(){
+  let filtered=vehicles;
+  if(batterySearch.plate)filtered=vehicles.filter(v=>v.plate.toLowerCase().includes(batterySearch.plate.toLowerCase()));
+  const p=paginate(filtered,batteryPage);
+  const rows=p.items.map(v=>`<tr>
+    <td>${v.id}</td><td>${v.plate}</td><td>${v.batteryHealth}%</td><td>${v.soc}%</td>
+    <td>${v.batteryTemp}°C</td><td>${v.range}km</td>
+    <td>${v.soc<10?`<span class="badge badge-danger">⚠ ${t('lowBatteryAlert')}</span>`:`<span class="badge badge-success">${lang==='zh'?'正常':'Normal'}</span>`}</td>
+    <td>${v.charges}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="viewBatteryDetail(${v.id})">${t('detail')}</button></td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('batteryMonitor')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="batterySearch.plate=this.value;batteryPage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+    </div>
+    <table><thead><tr><th>#</th><th>${t('plateNo')}</th><th>${t('batteryHealth')}</th><th>${t('soc')}</th><th>${t('batteryAvgTemp')}</th><th>${t('range')}</th><th>${t('lowBatteryAlert')}</th><th>${t('totalCharges')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${renderPager(batteryPage,p.totalPages,'goBatteryPage')}
+  </div></div>`;
+}
+function goBatteryPage(p){batteryPage=p;renderPage()}
+
+function viewBatteryDetail(id){
+  const v=vehicles.find(x=>x.id===id);if(!v)return;
+  const dailyData=Array.from({length:30},()=>(Math.random()*20+15).toFixed(1));
+  showModal(`${v.plate} - ${t('batteryInfo')}`,`
+    <div class="detail-grid">
+      <div class="detail-item"><div class="dl">${t('plateNo')}</div><div class="dv">${v.plate}</div></div>
+      <div class="detail-item"><div class="dl">${t('batteryHealth')}</div><div class="dv">${v.batteryHealth}%</div></div>
+      <div class="detail-item"><div class="dl">${t('soc')}</div><div class="dv">${v.soc}%</div></div>
+      <div class="detail-item"><div class="dl">${t('batteryAvgTemp')}</div><div class="dv">${v.batteryTemp}°C</div></div>
+      <div class="detail-item"><div class="dl">${t('range')}</div><div class="dv">${v.range} km</div></div>
+      <div class="detail-item"><div class="dl">${t('totalCharges')}</div><div class="dv">${v.charges}</div></div>
+    </div>
+    <h4 style="margin:16px 0 10px;font-size:14px">${t('dailyEnergyTrend')}</h4>
+    <div style="height:260px"><canvas id="chart-energy"></canvas></div>
+  `);
+  setTimeout(()=>{
+    if(typeof Chart==='undefined')return;
+    const ctx=document.getElementById('chart-energy');if(!ctx)return;
+    new Chart(ctx,{type:'bar',data:{labels:Array.from({length:30},(_,i)=>`${lang==='zh'?'第':'D'}${i+1}${lang==='zh'?'天':''}`),datasets:[{label:'kWh/100km',data:dailyData,backgroundColor:'#2563eb60',borderColor:'#2563eb',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'kWh/100km'}}}}});
+  },200);
+}
+
+// ===================== BATTERY RECORDS =====================
+function renderBatteryRecords(){
+  const records=chargeTab==='charge'?chargeRecords:dischargeRecords;
+  const page=chargeTab==='charge'?chargePage:dischargePage;
+  const p=paginate(records,page);
+  const isCharge=chargeTab==='charge';
+  const rows=p.items.map(r=>`<tr>
+    <td>${r.id}</td><td>${r.plate}</td><td>${r.time}</td><td>${r.voltage}</td><td>${r.current}</td><td>${r.power}</td>
+    <td>${r.before}%</td><td>${r.after}%</td><td>${r.duration}</td>
+  </tr>`).join('');
+  const goFn=isCharge?'goChargePage':'goDischargePage';
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('batteryRecords')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="tabs">
+      <button class="tab-btn ${chargeTab==='charge'?'active':''}" onclick="chargeTab='charge';chargePage=1;renderPage()">${t('chargeRecords')}</button>
+      <button class="tab-btn ${chargeTab==='discharge'?'active':''}" onclick="chargeTab='discharge';dischargePage=1;renderPage()">${t('dischargeRecords')}</button>
+    </div>
+    <table><thead><tr><th>${t('no')}</th><th>${t('plateNo')}</th><th>${isCharge?t('chargeTime'):t('dischargeTime')}</th><th>${t('voltage')}</th><th>${t('current')}</th><th>${t('power')}</th><th>${isCharge?t('beforeCharge'):t('beforeDischarge')}</th><th>${isCharge?t('afterCharge'):t('afterDischarge')}</th><th>${t('duration')}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${renderPager(page,p.totalPages,goFn)}
+  </div></div>`;
+}
+function goChargePage(p){chargePage=p;renderPage()}
+function goDischargePage(p){dischargePage=p;renderPage()}
+
+// ===================== TRIP RECORDS =====================
+function filterTrips(){
+  return tripRecords.filter(t=>{
+    if(tripSearch.plate&&!t.plate.toLowerCase().includes(tripSearch.plate.toLowerCase()))return false;
+    if(tripSearch.time&&!t.startTime.includes(tripSearch.time))return false;
+    return true;
+  });
+}
+function renderTripRecords(){
+  const filtered=filterTrips();
+  const p=paginate(filtered,tripPage);
+  const rows=p.items.map(tr=>`<tr>
+    <td>${tr.id}</td><td>${tr.plate}</td><td>${tr.startTime}</td><td>${tr.endTime}</td>
+    <td>${lang==='zh'?tr.startPoint:tr.startPointEn} → ${lang==='zh'?tr.endPoint:tr.endPointEn}</td>
+    <td>${tr.mileage}</td><td>${tr.duration}min</td><td>${tr.avgSpeed}</td>
+    <td>${tr.maxSpeed}/${tr.minSpeed}</td><td>${tr.warnCount}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="viewTripDetail(${tr.id})">${t('detail')}</button></td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('tripRecords')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="tripSearch.plate=this.value;tripPage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+      <div class="form-group"><label>${t('startTime')}</label><input type="date" oninput="tripSearch.time=this.value;tripPage=1;renderPage()"></div>
+    </div>
+    <div style="overflow-x:auto"><table><thead><tr><th>${t('no')}</th><th>${t('plateNo')}</th><th>${t('startTime')}</th><th>${t('endTime')}</th><th>${t('startPoint')}/${t('endPoint')}</th><th>${t('tripMileage')}</th><th>${t('tripDuration')}</th><th>${t('avgSpeed')}</th><th>${t('maxSpeed')}/${t('minSpeed')}</th><th>${t('tripWarnings')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||'<tr><td colspan="11" class="empty-state">'+t('no')+'</td></tr>'}</tbody></table></div>
+    ${renderPager(tripPage,p.totalPages,'goTripPage')}
+  </div></div>`;
+}
+function goTripPage(p){tripPage=p;renderPage()}
+
+function viewTripDetail(id){
+  const trip=tripRecords.find(x=>x.id===id);if(!trip)return;
+  const warnRows=trip.warnings.length?trip.warnings.map(w=>`<tr><td>${w.type}</td><td>${trip.startTime.split(' ')[0]} ${w.time}</td></tr>`).join(''):`<tr><td colspan="2" class="empty-state">${t('no')}</td></tr>`;
+  showModal(t('tripDetail'),`
+    <div class="detail-grid">
+      <div class="detail-item"><div class="dl">${t('plateNo')}</div><div class="dv">${trip.plate}</div></div>
+      <div class="detail-item"><div class="dl">${t('startTime')}</div><div class="dv">${trip.startTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('endTime')}</div><div class="dv">${trip.endTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('startPoint')}</div><div class="dv">${lang==='zh'?trip.startPoint:trip.startPointEn}</div></div>
+      <div class="detail-item"><div class="dl">${t('endPoint')}</div><div class="dv">${lang==='zh'?trip.endPoint:trip.endPointEn}</div></div>
+      <div class="detail-item"><div class="dl">${t('tripMileage')}</div><div class="dv">${trip.mileage} km</div></div>
+      <div class="detail-item"><div class="dl">${t('tripDuration')}</div><div class="dv">${trip.duration} min</div></div>
+      <div class="detail-item"><div class="dl">${t('avgSpeed')}</div><div class="dv">${trip.avgSpeed} km/h</div></div>
+      <div class="detail-item"><div class="dl">${t('maxSpeed')}</div><div class="dv">${trip.maxSpeed} km/h</div></div>
+      <div class="detail-item"><div class="dl">${t('minSpeed')}</div><div class="dv">${trip.minSpeed} km/h</div></div>
+      <div class="detail-item"><div class="dl">${t('tripWarnings')}</div><div class="dv">${trip.warnCount}</div></div>
+    </div>
+    <h4 style="margin:16px 0 10px;font-size:14px">${t('warningDetail')}</h4>
+    <table><thead><tr><th>${t('riskType')}</th><th>${t('alarmTime')}</th></tr></thead><tbody>${warnRows}</tbody></table>
+  `);
+}
+
+// ===================== MILEAGE REPORTS =====================
+function renderMileageReports(){
+  const data=mileageReports[mileageDim]||[];
+  let filtered=data;
+  if(mileageReportSearch.plate)filtered=data.filter(d=>d.plate.toLowerCase().includes(mileageReportSearch.plate.toLowerCase()));
+  const p=paginate(filtered,mileageReportPage);
+  let dimLabel,timeKey;
+  switch(mileageDim){
+    case 'daily':dimLabel=t('dimensionDate');timeKey='date';break;
+    case 'weekly':dimLabel=t('dimensionWeek');timeKey='week';break;
+    case 'monthly':dimLabel=t('dimensionMonth');timeKey='month';break;
+    case 'yearly':dimLabel=t('dimensionYear');timeKey='year';break;
+  }
+  const rows=p.items.map(d=>`<tr><td>${d[timeKey]}</td><td>${d.plate}</td><td>${d.mileage.toLocaleString()}</td></tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('mileageReports')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="action-bar">
+      <button class="btn ${mileageDim==='daily'?'btn-primary':'btn-outline'} btn-sm" onclick="mileageDim='daily';mileageReportPage=1;renderPage()">${t('daily')}</button>
+      <button class="btn ${mileageDim==='weekly'?'btn-primary':'btn-outline'} btn-sm" onclick="mileageDim='weekly';mileageReportPage=1;renderPage()">${t('weekly')}</button>
+      <button class="btn ${mileageDim==='monthly'?'btn-primary':'btn-outline'} btn-sm" onclick="mileageDim='monthly';mileageReportPage=1;renderPage()">${t('monthly')}</button>
+      <button class="btn ${mileageDim==='yearly'?'btn-primary':'btn-outline'} btn-sm" onclick="mileageDim='yearly';mileageReportPage=1;renderPage()">${t('yearly')}</button>
+    </div>
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="mileageReportSearch.plate=this.value;mileageReportPage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+    </div>
+    <table><thead><tr><th>${dimLabel}</th><th>${t('plateNo')}</th><th>${lang==='zh'?'里程(km)':'Mileage(km)'}</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty-state">'+t('no')+'</td></tr>'}</tbody></table>
+    ${renderPager(mileageReportPage,p.totalPages,'goMileageReportPage')}
+  </div></div>`;
+}
+function goMileageReportPage(p){mileageReportPage=p;renderPage()}
+
+// ===================== MAINTENANCE RECORDS =====================
+function filterMaintenance(){
+  return maintenanceRecords.filter(m=>{
+    if(maintenanceSearch.plate&&!m.plate.toLowerCase().includes(maintenanceSearch.plate.toLowerCase()))return false;
+    if(maintenanceSearch.type&&m.repairType!==maintenanceSearch.type)return false;
+    return true;
+  });
+}
+function renderMaintenanceRecords(){
+  const filtered=filterMaintenance();
+  const p=paginate(filtered,maintenancePage);
+  const rows=p.items.map(m=>`<tr>
+    <td>${m.id}</td><td>${m.plate}</td>
+    <td><span class="badge ${m.repairType==='repairTypeAlarm'?'badge-danger':m.repairType==='repairTypeMaintenance'?'badge-info':'badge-warning'}">${t(m.repairType)}</span></td>
+    <td>${lang==='zh'?m.description:m.descriptionEn}</td>
+    <td>${m.repairStartTime}</td><td>${m.repairEndTime}</td>
+    <td>${lang==='zh'?m.recorder:m.recorderEn}</td>
+    <td><span class="badge ${m.status===1?'badge-success':'badge-warning'}">${m.status===1?t('repaired'):t('repairing')}</span></td>
+    <td>
+      <button class="btn btn-outline btn-sm" onclick="viewMaintenanceDetail(${m.id})">${t('detail')}</button>
+      ${m.status===0?`<button class="btn btn-success btn-sm" style="margin-left:4px" onclick="completeMaintenance(${m.id})">${t('completeRepair')}</button>`:''}
+      <button class="btn btn-outline btn-sm" style="margin-left:4px;color:var(--danger);border-color:var(--danger)" onclick="removeMaintenance(${m.id})">${t('remove')}</button>
+    </td>
+  </tr>`).join('');
+  return `<h2 style="margin-bottom:16px;font-size:16px">${t('maintenanceRecords')}</h2>
+  <div class="section-card"><div class="card-body">
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="createMaintenance()">+ ${t('createMaintenance')}</button>
+    </div>
+    <div class="search-box" style="margin-bottom:14px">
+      <div class="form-group"><label>${t('plateNo')}</label><input oninput="maintenanceSearch.plate=this.value;maintenancePage=1;renderPage()" placeholder="${t('plateNo')}"></div>
+      <div class="form-group"><label>${t('maintenanceType')}</label><select onchange="maintenanceSearch.type=this.value;maintenancePage=1;renderPage()"><option value="">--</option><option value="repairTypeAlarm">${t('repairTypeAlarm')}</option><option value="repairTypeMaintenance">${t('repairTypeMaintenance')}</option><option value="repairTypeAccident">${t('repairTypeAccident')}</option></select></div>
+    </div>
+    <div style="overflow-x:auto"><table><thead><tr><th>${t('no')}</th><th>${t('plateNo')}</th><th>${t('maintenanceType')}</th><th>${t('maintenanceDesc')}</th><th>${t('repairStartTime')}</th><th>${t('repairEndTime')}</th><th>${t('recorder')}</th><th>${t('repairStatus')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||'<tr><td colspan="9" class="empty-state">'+t('no')+'</td></tr>'}</tbody></table></div>
+    ${renderPager(maintenancePage,p.totalPages,'goMaintenancePage')}
+  </div></div>`;
+}
+function goMaintenancePage(p){maintenancePage=p;renderPage()}
+
+function createMaintenance(){
+  const vehiclesOpts=vehicles.map(v=>`<option value="${v.plate}">${v.plate}</option>`).join('');
+  const footer=`<button class="btn btn-outline" onclick="closeModal()">${t('cancel')}</button><button class="btn btn-primary" onclick="saveNewMaintenance()">${t('save')}</button>`;
+  showModal(t('createMaintenance'),`
+    <div class="form-grid">
+      <div class="form-group"><label>${t('plateNo')}</label><select id="mf-plate">${vehiclesOpts}</select></div>
+      <div class="form-group"><label>${t('maintenanceType')}</label><select id="mf-type"><option value="repairTypeAlarm">${t('repairTypeAlarm')}</option><option value="repairTypeMaintenance">${t('repairTypeMaintenance')}</option><option value="repairTypeAccident">${t('repairTypeAccident')}</option></select></div>
+      <div class="form-group"><label>${t('maintenanceDesc')}</label><input id="mf-desc" placeholder="${lang==='zh'?'输入维修描述':'Enter description'}"></div>
+      <div class="form-group"><label>${t('repairStartTime')}</label><input type="datetime-local" id="mf-start"></div>
+      <div class="form-group"><label>${t('recorder')}</label><input id="mf-recorder" placeholder="${lang==='zh'?'记录人姓名':'Recorder name'}"></div>
+    </div>
+  `,'',footer);
+}
+function saveNewMaintenance(){
+  const plate=document.getElementById('mf-plate').value;
+  const type=document.getElementById('mf-type').value;
+  const desc=document.getElementById('mf-desc').value.trim();
+  if(!desc){alert(lang==='zh'?'请输入维修描述':'Please enter description');return;}
+  const startTime=document.getElementById('mf-start').value||new Date().toISOString().slice(0,16);
+  const recorder=document.getElementById('mf-recorder').value.trim()||(lang==='zh'?'管理员':'Admin');
+  const newId=maintenanceRecords.length>0?Math.max(...maintenanceRecords.map(m=>m.id))+1:1;
+  maintenanceRecords.unshift({id:newId,plate,repairType:type,description:desc,descriptionEn:desc,
+    repairStartTime:startTime.replace('T',' ')+':00',repairEndTime:'-',
+    recorder,recorderEn:recorder,status:0,sourceType:'manual'});
+  closeModal();alert(t('createSuccess'));renderPage();
+}
+
+function viewMaintenanceDetail(id){
+  const m=maintenanceRecords.find(x=>x.id===id);if(!m)return;
+  showModal(t('maintenanceDetail'),`
+    <div class="detail-grid">
+      <div class="detail-item"><div class="dl">${t('plateNo')}</div><div class="dv">${m.plate}</div></div>
+      <div class="detail-item"><div class="dl">${t('maintenanceType')}</div><div class="dv">${t(m.repairType)}</div></div>
+      <div class="detail-item"><div class="dl">${t('maintenanceDesc')}</div><div class="dv">${lang==='zh'?m.description:m.descriptionEn}</div></div>
+      <div class="detail-item"><div class="dl">${t('repairStartTime')}</div><div class="dv">${m.repairStartTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('repairEndTime')}</div><div class="dv">${m.repairEndTime}</div></div>
+      <div class="detail-item"><div class="dl">${t('recorder')}</div><div class="dv">${lang==='zh'?m.recorder:m.recorderEn}</div></div>
+      <div class="detail-item"><div class="dl">${t('repairStatus')}</div><div class="dv"><span class="badge ${m.status===1?'badge-success':'badge-warning'}">${m.status===1?t('repaired'):t('repairing')}</span></div></div>
+      ${m.sourceType&&m.sourceType!=='manual'?`<div class="detail-item"><div class="dl">${t('faultSource')}</div><div class="dv">${lang==='zh'?(m.sourceType==='fault'?'故障报警':'电池报警'):(m.sourceType==='fault'?'Fault Alarm':'Battery Alarm')}</div></div>`:''}
+    </div>
+  `);
+}
+
+function completeMaintenance(id){
+  const m=maintenanceRecords.find(x=>x.id===id);if(!m)return;
+  m.status=1;
+  const now=new Date();
+  m.repairEndTime=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  renderPage();
+}
+
+function removeMaintenance(id){
+  if(!confirm(t('confirmDelete')))return;
+  const idx=maintenanceRecords.findIndex(m=>m.id===id);
+  if(idx>=0){maintenanceRecords.splice(idx,1);alert(t('deleteSuccess'));renderPage();}
+}
+
+// ===================== MODAL =====================
+function showModal(title,body,cls,footer){
+  document.getElementById('modal-box').className='modal'+(cls?' '+cls:'');
+  document.getElementById('modal-box').innerHTML=`
+    <div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-footer">${footer||`<button class="btn btn-outline" onclick="closeModal()">${t('close')}</button>`}</div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+  // Destroy any charts in modal to avoid canvas conflicts
+}
+// ===================== INIT WRAPPER =====================
+document.addEventListener('DOMContentLoaded', function() {
+document.getElementById('modal-overlay').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+// ===================== EVENTS =====================
+document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+  el.addEventListener('click',function(){navigateTo(this.dataset.page)});
+});
+document.querySelectorAll('.nav-item[data-menu]').forEach(el=>{
+  el.addEventListener('click',function(e){
+    if(e.target.closest('.nav-item[data-page]'))return;
+    toggleMenu(this.dataset.menu);
+  });
+});
+
+// ===================== INIT =====================
+try { navigateTo('dashboard'); } catch(e) { console.error('Init error:',e); document.getElementById('content-area').innerHTML='<div class="empty-state">'+t('mapUnavailable')+'</div>'; }
+});
+</script>
+</body>
+</html>

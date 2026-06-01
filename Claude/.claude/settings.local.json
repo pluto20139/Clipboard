@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Claude_Preview__preview_start",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "WebSearch",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:explainx.ai)",
+      "WebFetch(domain:claude-plugins.dev)",
+      "WebFetch(domain:gitcode.com)",
+      "WebFetch(domain:lobehub.com)"
+    ]
+  },
+  "sandbox": {
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "*.githubusercontent.com",
+        "*.npmjs.org",
+        "developer.mozilla.org",
+        "*.claude.ai",
+        "downloads.claude.ai",
+        "platform.claude.com"
+      ]
+    }
+  }
+}
